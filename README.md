@@ -14,9 +14,30 @@ NeuroPath is a full-stack brain-training and learning platform: an ASP.NET Core 
 
 > Hosted on Render's free plan: the API sleeps after 15 minutes without traffic, so the first request can take ~50 seconds. Sign up with a real e-mail address — accounts are verified by e-mail.
 
-| Landing (dark theme) | Brain areas | Exercise (light theme) |
+| Landing | Brain games | Brain areas |
 |---|---|---|
-| ![Landing page](docs/screenshots/landing.jpg) | ![Brain areas](docs/screenshots/brain-areas.jpg) | ![Exercise detail](docs/screenshots/exercise-light.jpg) |
+| ![Landing page](docs/screenshots/landing.jpg) | ![Games hub](docs/screenshots/games.jpg) | ![Brain areas](docs/screenshots/brain-areas.jpg) |
+
+| Games on a phone | Memory Match on a phone | Dark theme |
+|---|---|---|
+| <img src="docs/screenshots/mobile-games.jpg" alt="Games hub on a phone" width="260"> | <img src="docs/screenshots/mobile-game.jpg" alt="Memory Match on a phone" width="260"> | ![Landing page in dark theme](docs/screenshots/landing-dark.png) |
+
+## Brain games
+
+Eight short, timed games run in the browser and score the player automatically. Signed-in players get points and streak credit for every finished run, and guests can play without an account. The layout is built phone-first: the games hub shows two cards per row on a phone and three on desktop, and a running game takes over the screen.
+
+| Game | Trains | What you do |
+|---|---|---|
+| Digit Span | Memory | Repeat a growing sequence of digits |
+| Grid Recall | Memory | Remember which tiles lit up |
+| Memory Match | Memory | Flip cards and find all the pairs |
+| Color Clash | Attention | Name the ink colour, not the word |
+| Number Hunt | Attention, speed | Tap the numbers in order |
+| Math Sprint | Processing speed | Solve arithmetic before the timer runs out |
+| Mini Sudoku | Logic | Solve 4×4 Sudoku puzzles |
+| Word Scramble | Language | Unscramble the letters into a word |
+
+Each game reports a score, accuracy and best streak. The client saves the result as an exercise log, and the API turns it into points.
 
 ## Architecture
 
@@ -34,6 +55,7 @@ PostgreSQL (Neon, Frankfurt)           Brevo (transactional e-mail)
 
 - **Learning**: course modules with lessons, articles, quizzes, daily tips and an FAQ
 - **Brain knowledge base**: brain areas and regions, neurotransmitters and cognitive skills
+- **Brain games**: eight timed, phone-friendly games (memory, attention, logic, language, speed) with automatic scoring
 - **Training**: exercises with hints and reviews, training plans, daily sessions and skill assessments
 - **Progress**: progress snapshots, mood logs, an activity log and reports
 - **Gamification**: points ledger, streaks, achievements, certificates, leaderboards, weekly challenges and a shop

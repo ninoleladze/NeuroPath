@@ -1,5 +1,5 @@
-<div class="container page">
-  <a routerLink="/exercises" class="small back">← All exercises</a>
+<div class="container page" [class.focus]="gamePhase() === 'playing'">
+  <a [routerLink]="game() ? '/games' : '/exercises'" class="back small"><app-icon name="back" [size]="16" /> {{ game() ? 'All games' : 'All exercises' }}</a>
 
   @if (exercise.isLoading()) {
     <div class="skeleton" style="margin-top: 16px; min-height: 280px"></div>
@@ -9,16 +9,16 @@
     @let ex = exercise.value();
     @let g = game();
 
-    <header class="hero card" [class.has-game]="g" [style.--g1]="g?.colors?.[0]" [style.--g2]="g?.colors?.[1]">
-      @if (g) { <div class="hero-icon" aria-hidden="true">{{ g.emoji }}</div> }
+    <header class="hero">
+      @if (g) { <span class="icon-tile hero-icon"><app-icon [name]="g.icon" [size]="24" /></span> }
       <div class="hero-text">
-        <div class="row">
-          @if (g) { <span class="badge badge-success">🎮 Playable game</span> }
-          <span class="badge badge-primary">{{ ex.categoryName }}</span>
+        <div class="row tags">
+          @if (g) { <span class="badge badge-primary"><app-icon name="gamepad" [size]="13" /> Game</span> }
+          <span class="badge">{{ ex.categoryName }}</span>
           <span class="badge">{{ ex.difficultyName }}</span>
           @if (ex.isPremium) { <span class="badge badge-warning">Premium</span> }
         </div>
-        <h1>{{ ex.title }}</h1>
+        <h1>{{ g?.name ?? ex.title }}</h1>
         <p class="muted">{{ ex.description }}</p>
       </div>
     </header>
@@ -26,23 +26,23 @@
     <div class="layout">
       <div class="main-col">
         @if (g) {
-          <section class="card game-card" [style.--g1]="g.colors[0]" [style.--g2]="g.colors[1]">
+          <section class="card game-card">
             @switch (gamePhase()) {
               @case ('intro') {
-                <h2>Play {{ g.name }}</h2>
+                <span class="eyebrow">How to play</span>
                 <ol class="how">
                   @for (step of g.howTo; track $index) { <li>{{ step }}</li> }
                 </ol>
                 <div class="intro-meta">
-                  <span class="badge">⏱ {{ length() }} seconds</span>
-                  <span class="badge">🎯 Auto-scored</span>
+                  <span class="badge"><app-icon name="clock" [size]="13" /> {{ length() }} seconds</span>
+                  <span class="badge"><app-icon name="check" [size]="13" /> Auto-scored</span>
                   @if (auth.isLoggedIn()) {
-                    <span class="badge badge-success">Result saved to your progress</span>
+                    <span class="badge badge-primary">Saved to your progress</span>
                   } @else {
-                    <span class="badge badge-warning">Guest mode · log in to save points</span>
+                    <span class="badge badge-warning">Guest · log in to save points</span>
                   }
                 </div>
-                <button type="button" class="btn btn-primary btn-lg play-btn" (click)="play()">▶ Start game</button>
+                <button type="button" class="btn btn-primary btn-lg play-btn" (click)="play()"><app-icon name="play" [size]="16" /> Start game</button>
               }
               @case ('playing') {
                 @for (r of [run()]; track r) {
@@ -52,18 +52,18 @@
               @case ('result') {
                 @if (gameResult(); as r) {
                   <div class="result">
-                    <div class="result-label">{{ newBest() ? '🏆 New personal best!' : 'Your score' }}</div>
-                    <div class="result-score">{{ r.score }}</div>
+                    <span class="eyebrow">{{ newBest() ? 'New personal best' : 'Your score' }}</span>
+                    <div class="result-score mono">{{ r.score }}</div>
                     <div class="result-stats">
                       <div class="stat"><span class="label">Accuracy</span><span class="value">{{ r.accuracy }}%</span></div>
                       <div class="stat"><span class="label">Correct</span><span class="value">{{ r.correct }}/{{ r.attempts }}</span></div>
-                      <div class="stat"><span class="label">Best streak</span><span class="value">🔥 {{ r.bestStreak }}</span></div>
+                      <div class="stat"><span class="label">Best streak</span><span class="value">{{ r.bestStreak }}</span></div>
                     </div>
 
                     @if (!auth.isLoggedIn()) {
-                      <div class="alert small">Nice run! <a routerLink="/register">Create a free account</a> or <a routerLink="/login" [queryParams]="{ returnUrl: '/exercises/' + ex.id }">log in</a> to earn points and keep your streak.</div>
+                      <div class="alert small">Nice run. <a routerLink="/register">Create a free account</a> or <a routerLink="/login" [queryParams]="{ returnUrl: '/exercises/' + ex.id }">log in</a> to earn points and keep your streak.</div>
                     } @else if (r.attempts === 0) {
-                      <div class="alert small">No answers this time, so nothing was saved. Give it another go!</div>
+                      <div class="alert small">No answers this time, so nothing was saved.</div>
                     } @else if (saving()) {
                       <div class="alert small">Saving your result…</div>
                     } @else if (error()) {
@@ -71,13 +71,13 @@
                       <button type="button" class="btn btn-sm" (click)="saveGame(ex)">Try saving again</button>
                     } @else if (result(); as s) {
                       <div class="alert alert-success small">
-                        <strong>+{{ s.pointsAwarded }} points</strong> · today: {{ s.sessionTotalExercises }} exercises, {{ s.sessionTotalPoints }} points
-                        @if (s.pointsAwarded === 0) { <br />Daily point limit reached for this exercise — it still counts for your streak. }
+                        <strong>+{{ s.pointsAwarded }} points</strong> · today {{ s.sessionTotalExercises }} exercises, {{ s.sessionTotalPoints }} points
+                        @if (s.pointsAwarded === 0) { <br />Daily point limit reached for this game — it still counts for your streak. }
                       </div>
                     }
 
-                    <div class="row result-actions">
-                      <button type="button" class="btn btn-primary btn-lg" (click)="play()">↻ Play again</button>
+                    <div class="result-actions">
+                      <button type="button" class="btn btn-primary btn-lg" (click)="play()"><app-icon name="replay" [size]="16" /> Play again</button>
                       <a routerLink="/games" class="btn btn-lg">More games</a>
                     </div>
                   </div>
@@ -114,7 +114,7 @@
         @if (g) {
           <p class="muted small">Points are based on your accuracy and the difficulty level. Play daily to build your streak.</p>
           @if (gamePhase() !== 'playing') {
-            <button type="button" class="btn btn-primary btn-block" (click)="play()">🎮 {{ gamePhase() === 'result' ? 'Play again' : 'Play now' }}</button>
+            <button type="button" class="btn btn-primary btn-block" (click)="play()"><app-icon name="play" [size]="14" /> {{ gamePhase() === 'result' ? 'Play again' : 'Play now' }}</button>
           }
         } @else if (!auth.isLoggedIn()) {
           <p class="muted small">Log in to track your time, earn points and keep your streak.</p>
@@ -123,17 +123,17 @@
           @switch (phase()) {
             @case ('idle') {
               <p class="muted small">Read the instructions, then start the timer and do the exercise.</p>
-              <button type="button" class="btn btn-primary btn-block btn-lg" (click)="start()">▶ Start exercise</button>
+              <button type="button" class="btn btn-primary btn-block btn-lg" (click)="start()"><app-icon name="play" [size]="16" /> Start exercise</button>
             }
             @case ('running') {
               <div class="clock">{{ clock() }}</div>
               @for (h of visibleHints(); track h.id) {
-                <div class="alert small">💡 {{ h.hintText }}</div>
+                <div class="alert small hint"><app-icon name="bulb" [size]="16" /> {{ h.hintText }}</div>
               }
               @if (hintsShown() < ex.hints.length) {
                 <button type="button" class="btn btn-sm btn-ghost btn-block" (click)="showHint()">Show a hint ({{ ex.hints.length - hintsShown() }} left)</button>
               }
-              <button type="button" class="btn btn-primary btn-block btn-lg" (click)="finish()">■ I'm done</button>
+              <button type="button" class="btn btn-primary btn-block btn-lg" (click)="finish()"><app-icon name="check" [size]="16" /> I'm done</button>
             }
             @case ('review') {
               <div class="clock small-clock">Time: {{ clock() }}</div>

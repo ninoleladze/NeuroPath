@@ -31,7 +31,7 @@ import { ApiError } from '../../shared/api-error';
                 @if (api.asset(c.imageUrl); as img) {
                   <img [src]="img" alt="" loading="lazy" />
                 } @else {
-                  <span>📘</span>
+                  <span class="cover-letter">{{ c.title.charAt(0) }}</span>
                 }
                 @if (c.isFeatured) { <span class="badge badge-warning featured">Featured</span> }
               </div>
@@ -62,9 +62,11 @@ import { ApiError } from '../../shared/api-error';
       place-items: center;
       font-size: 3rem;
       margin-bottom: 16px;
-      background: var(--gradient);
+      background: var(--primary-soft);
+      color: var(--primary);
     }
     .cover img { width: 100%; height: 100%; object-fit: cover; }
+    .cover-letter { font-family: var(--mono); font-size: 3rem; font-weight: 500; letter-spacing: -0.05em; }
     .featured { position: absolute; top: 12px; right: 12px; }
   `,
 })

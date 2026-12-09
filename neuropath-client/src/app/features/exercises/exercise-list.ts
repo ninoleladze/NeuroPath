@@ -39,15 +39,15 @@ const PAGE_SIZE = 12;
         @for (e of filtered(); track e.id) {
           <a class="card hoverable" [routerLink]="['/exercises', e.id]">
             <div class="row">
-              @if (isGame(e.title)) { <span class="badge badge-success">🎮 Game</span> }
+              @if (isGame(e.title)) { <span class="badge badge-success">Game</span> }
               <span class="badge badge-primary">{{ e.categoryName }}</span>
               @if (e.isPremium) { <span class="badge badge-warning">Premium</span> }
             </div>
             <h3 style="margin-top: 12px">{{ e.title }}</h3>
             <p class="clamp">{{ e.description }}</p>
             <div class="card-meta">
-              <span class="badge">⏱ {{ e.durationMinutes }} min</span>
-              <span class="badge">⭐ {{ e.points }} pts</span>
+              <span class="badge">{{ e.durationMinutes }} min</span>
+              <span class="badge">{{ e.points }} pts</span>
               <span class="badge">{{ e.difficultyName }}</span>
               @if (e.averageRating > 0) { <span class="badge">★ {{ e.averageRating | number: '1.1-1' }}</span> }
             </div>

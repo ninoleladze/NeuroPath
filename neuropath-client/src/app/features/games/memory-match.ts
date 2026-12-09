@@ -1,4 +1,5 @@
 import { Component, inject, signal } from '@angular/core';
+import { Icon } from '../../shared/icon';
 import { GameState } from './game-state';
 import { shuffle } from './games';
 
@@ -8,18 +9,19 @@ interface Card {
   matched: boolean;
 }
 
-const SYMBOLS = ['🧠', '⚡', '🎯', '🧩', '🔥', '🌙', '🎵', '🍀', '🚀', '💎', '🌈', '🦋'];
+const SYMBOLS = ['zap', 'target', 'puzzle', 'flame', 'moon', 'star', 'book', 'trophy', 'palette', 'layers', 'bulb', 'clock'];
 
 @Component({
   selector: 'app-memory-match',
+  imports: [Icon],
   template: `
     <div class="mm-grid">
       @for (c of cards(); track $index) {
         <button type="button" class="mm-card" [class.flipped]="c.flipped || c.matched" [class.matched]="c.matched"
           (click)="flip($index)" [attr.aria-label]="c.flipped || c.matched ? c.symbol : 'Hidden card'">
           <span class="mm-inner">
-            <span class="mm-face mm-back">?</span>
-            <span class="mm-face mm-front">{{ c.symbol }}</span>
+            <span class="mm-face mm-back"><app-icon name="brain" [size]="22" /></span>
+            <span class="mm-face mm-front"><app-icon [name]="c.symbol" [size]="30" /></span>
           </span>
         </button>
       }
@@ -31,10 +33,11 @@ const SYMBOLS = ['🧠', '⚡', '🎯', '🧩', '🔥', '🌙', '🎵', '🍀', 
     .mm-card { aspect-ratio: 1; border: 0; padding: 0; background: none; cursor: pointer; perspective: 600px; }
     .mm-inner { position: relative; display: block; width: 100%; height: 100%; transition: transform 0.35s; transform-style: preserve-3d; }
     .mm-card.flipped .mm-inner { transform: rotateY(180deg); }
-    .mm-face { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 14px; backface-visibility: hidden; font-size: clamp(1.6rem, 6vw, 2.3rem); }
-    .mm-back { background: var(--gradient); color: rgba(255,255,255,0.85); font-weight: 800; box-shadow: var(--shadow); }
-    .mm-front { background: var(--surface-2); border: 1px solid var(--border); transform: rotateY(180deg); }
-    .mm-card.matched .mm-front { border-color: var(--success); background: color-mix(in srgb, var(--success) 14%, var(--surface-2)); box-shadow: 0 0 18px -6px var(--success); }
+    .mm-face { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 10px; backface-visibility: hidden; }
+    .mm-back { background: var(--surface-2); border: 1px solid var(--border); color: var(--border-strong); }
+    .mm-card:hover .mm-back { border-color: var(--primary); color: var(--primary); }
+    .mm-front { background: var(--surface); border: 1px solid var(--border-strong); color: var(--text); transform: rotateY(180deg); }
+    .mm-card.matched .mm-front { border-color: var(--primary); background: var(--primary-soft); color: var(--primary); }
   `,
 })
 export class MemoryMatch {

@@ -16,7 +16,7 @@ import { errorMessage } from '../../core/errors';
             <p class="muted">Hold on while we confirm your e-mail address.</p>
           }
           @case ('ok') {
-            <h1>E-mail verified ✅</h1>
+            <h1>E-mail verified</h1>
             <p class="muted">Your account is active. You can log in now.</p>
             <a routerLink="/login" class="btn btn-primary btn-block">Log in</a>
           }

@@ -27,10 +27,10 @@ type Phase = 'show' | 'input' | 'win' | 'fail';
   `,
   styles: `
     .gr-grid { display: grid; gap: 8px; max-width: 380px; margin: 0 auto; }
-    .gr-cell { aspect-ratio: 1; border-radius: 12px; border: 1px solid var(--border); background: var(--surface-2); cursor: pointer; transition: background 0.2s, transform 0.1s, box-shadow 0.2s; }
+    .gr-cell { aspect-ratio: 1; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-2); cursor: pointer; transition: background 0.2s, transform 0.1s, box-shadow 0.2s; }
     .gr-cell:disabled { cursor: default; }
     .gr-cell:not(:disabled):hover { border-color: var(--primary); }
-    .gr-cell.lit { background: var(--gradient); border-color: transparent; box-shadow: 0 0 18px -4px var(--accent); }
+    .gr-cell.lit { background: var(--primary); border-color: var(--primary); }
     .gr-cell.bad { background: var(--danger); }
     .ok { color: var(--success); } .bad { color: var(--danger); }
   `,

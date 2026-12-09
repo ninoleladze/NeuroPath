@@ -10,8 +10,8 @@ main { flex: 1; }
   position: sticky;
   top: 0;
   z-index: 50;
-  backdrop-filter: blur(14px);
-  background: color-mix(in srgb, var(--bg) 78%, transparent);
+  backdrop-filter: saturate(180%) blur(10px);
+  background: color-mix(in srgb, var(--bg) 85%, transparent);
   border-bottom: 1px solid var(--border);
 }
 
@@ -44,7 +44,7 @@ main { flex: 1; }
     font-weight: 500;
     font-size: 0.93rem;
     padding: 6px 12px;
-    border-radius: 999px;
+    border-radius: 8px;
     &:hover { color: var(--text); text-decoration: none; background: var(--surface); }
     &.active { color: var(--text); background: var(--surface-2); }
   }
@@ -64,7 +64,7 @@ main { flex: 1; }
   place-items: center;
   width: 38px;
   height: 38px;
-  border-radius: 50%;
+  border-radius: 8px;
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--text);
@@ -76,10 +76,10 @@ main { flex: 1; }
   place-items: center;
   width: 36px;
   height: 36px;
-  border-radius: 50%;
-  background: var(--gradient);
-  color: #fff;
-  font-weight: 700;
+  border-radius: 8px;
+  background: var(--primary);
+  color: var(--on-primary);
+  font-weight: 600;
   &:hover { text-decoration: none; }
 }
 

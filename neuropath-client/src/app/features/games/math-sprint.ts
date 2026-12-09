@@ -19,7 +19,7 @@ interface Problem {
     <p class="game-caption">Level <strong>{{ level() }}</strong></p>
   `,
   styles: `
-    .ms-problem { text-align: center; font-size: clamp(2.4rem, 10vw, 3.8rem); font-weight: 900; letter-spacing: -0.02em; margin: 16px 0; font-variant-numeric: tabular-nums; }
+    .ms-problem { text-align: center; font-family: var(--mono); font-size: clamp(2.2rem, 9vw, 3.4rem); font-weight: 500; letter-spacing: -0.04em; margin: 16px 0; }
     .ms-input { text-align: center; font-size: 1.4rem; max-width: 180px; }
   `,
 })

@@ -31,7 +31,7 @@ const WORDS = [
   `,
   styles: `
     .ws-letters { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 12px 0 4px; }
-    .ws-tile { width: clamp(40px, 11vw, 54px); aspect-ratio: 1; display: grid; place-items: center; border-radius: 12px; background: var(--gradient); color: #fff; font-size: clamp(1.3rem, 5vw, 1.7rem); font-weight: 800; text-transform: uppercase; box-shadow: var(--shadow); }
+    .ws-tile { width: clamp(40px, 11vw, 52px); aspect-ratio: 1; display: grid; place-items: center; border-radius: 8px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--text); font-family: var(--mono); font-size: clamp(1.2rem, 5vw, 1.5rem); font-weight: 500; text-transform: uppercase; box-shadow: 0 2px 0 var(--border); }
   `,
 })
 export class WordScramble {

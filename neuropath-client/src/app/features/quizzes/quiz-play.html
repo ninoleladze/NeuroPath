@@ -16,7 +16,7 @@
       <!-- Result -->
       <section class="card result" [class.passed]="r.isPassed">
         <div class="score">{{ r.scorePercent | number: '1.0-0' }}%</div>
-        <h2>{{ r.isPassed ? 'Passed! 🎉' : 'Not quite — try again' }}</h2>
+        <h2>{{ r.isPassed ? 'Passed' : 'Not quite — try again' }}</h2>
         <p class="muted">{{ r.score }} / {{ r.maxScore }} points · attempt #{{ r.attemptNumber }} · +{{ r.pointsAwarded }} points awarded</p>
         <div class="row" style="justify-content: center">
           <button type="button" class="btn" (click)="start()">Retry</button>
@@ -48,7 +48,7 @@
         <p class="muted">{{ q.description }}</p>
         <div class="row">
           <span class="badge">{{ questions().length }} questions</span>
-          @if (q.timeLimitMinutes) { <span class="badge">⏱ {{ q.timeLimitMinutes }} min limit</span> }
+          @if (q.timeLimitMinutes) { <span class="badge">{{ q.timeLimitMinutes }} min limit</span> }
           <span class="badge">Pass at {{ q.passingScorePercent }}%</span>
           <span class="badge badge-primary">{{ q.totalPoints }} pts</span>
         </div>
@@ -63,7 +63,7 @@
           <span class="muted small">Question {{ index() + 1 }} of {{ questions().length }}</span>
           <span class="spacer"></span>
           @if (timeLeft()) {
-            <span class="badge" [class.badge-danger]="(remaining() ?? 999) < 30">⏱ {{ timeLeft() }}</span>
+            <span class="badge" [class.badge-danger]="(remaining() ?? 999) < 30">{{ timeLeft() }}</span>
           }
         </div>
         <div class="progress"><span [style.width.%]="((index() + 1) / questions().length) * 100"></span></div>

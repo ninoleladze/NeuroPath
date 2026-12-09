@@ -4,10 +4,11 @@ import { RouterLink } from '@angular/router';
 import { ApiService } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
 import { BrainArea, DailyTip } from '../../core/models';
+import { Icon } from '../../shared/icon';
 
 @Component({
   selector: 'app-landing',
-  imports: [RouterLink],
+  imports: [RouterLink, Icon],
   templateUrl: './landing.html',
   styleUrl: './landing.scss',
 })
@@ -19,12 +20,18 @@ export class Landing {
   protected readonly areas = httpResource<BrainArea[]>(() => this.api.url('/api/brain-areas'));
   protected readonly tip = httpResource<DailyTip>(() => this.api.url('/api/daily-tips/today'));
 
+  protected readonly previewBars = [
+    { name: 'Memory', value: 72 },
+    { name: 'Attention', value: 64 },
+    { name: 'Logic', value: 51 },
+  ];
+
   protected readonly features = [
-    { icon: '🧠', title: 'Targeted exercises', text: 'Memory, attention, logic and more — every exercise maps to the brain areas it trains.' },
-    { icon: '📚', title: 'Guided courses', text: 'Step-by-step lessons that build real cognitive skills, with progress you can see.' },
-    { icon: '❓', title: 'Quizzes', text: 'Timed quizzes with instant feedback and explanations for every answer.' },
-    { icon: '🔥', title: 'Streaks & points', text: 'Daily sessions keep your streak alive; points unlock achievements and shop items.' },
-    { icon: '🏆', title: 'Leaderboards', text: 'Weekly, monthly and all-time rankings to keep you motivated.' },
-    { icon: '📈', title: 'Progress insights', text: 'See your strongest and weakest brain areas and how they grow over time.' },
+    { icon: 'gamepad', title: 'Brain games', text: 'Eight timed, auto-scored games for memory, attention, logic, language and speed.' },
+    { icon: 'book', title: 'Guided courses', text: 'Step-by-step lessons that build real cognitive skills, with progress you can see.' },
+    { icon: 'quiz', title: 'Quizzes', text: 'Timed quizzes with instant feedback and explanations for every answer.' },
+    { icon: 'flame', title: 'Streaks & points', text: 'Daily sessions keep your streak alive; points unlock achievements and shop items.' },
+    { icon: 'trophy', title: 'Leaderboards', text: 'Weekly, monthly and all-time rankings to keep you motivated.' },
+    { icon: 'chart', title: 'Progress insights', text: 'See your strongest and weakest brain areas and how they grow over time.' },
   ];
 }

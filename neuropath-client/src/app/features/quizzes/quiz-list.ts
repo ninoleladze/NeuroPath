@@ -34,7 +34,7 @@ import { ApiError } from '../../shared/api-error';
               <p>{{ q.description }}</p>
               <div class="card-meta">
                 <span class="badge">{{ q.questionCount }} questions</span>
-                @if (q.timeLimitMinutes) { <span class="badge">⏱ {{ q.timeLimitMinutes }} min</span> }
+                @if (q.timeLimitMinutes) { <span class="badge">{{ q.timeLimitMinutes }} min</span> }
                 <span class="badge">Pass {{ q.passingScorePercent }}%</span>
                 <span class="badge badge-primary">{{ q.totalPoints }} pts</span>
               </div>

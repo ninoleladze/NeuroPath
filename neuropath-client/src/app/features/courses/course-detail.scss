@@ -52,7 +52,7 @@
   font-size: 0.8rem;
   font-weight: 700;
   background: var(--surface-2);
-  &.done { background: var(--success); color: #fff; }
+  &.done { background: var(--primary); color: var(--on-primary); }
 }
 
 .content {

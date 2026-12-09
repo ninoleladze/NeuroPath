@@ -21,7 +21,7 @@ type Phase = 'show' | 'input' | 'feedback';
         }
         @case ('feedback') {
           @if (lastOk()) {
-            <span class="ds-msg ok">Correct! 🎉</span>
+            <span class="ds-msg ok">Correct</span>
           } @else {
             <span class="ds-msg bad">It was {{ sequence().join(' ') }}</span>
           }
@@ -32,9 +32,9 @@ type Phase = 'show' | 'input' | 'feedback';
   `,
   styles: `
     .ds-stage { min-height: 170px; display: grid; place-items: center; }
-    .ds-digit { font-size: clamp(4rem, 18vw, 6.5rem); font-weight: 900; background: var(--gradient); -webkit-background-clip: text; background-clip: text; color: transparent; animation: pop 0.45s; }
+    .ds-digit { font-family: var(--mono); font-size: clamp(4rem, 16vw, 6rem); font-weight: 500; color: var(--text); animation: pop 0.3s; }
     .ds-input { letter-spacing: 0.3em; text-align: center; font-size: 1.4rem; }
-    .ds-msg { font-size: 1.4rem; font-weight: 800; }
+    .ds-msg { font-size: 1.3rem; font-weight: 600; letter-spacing: -0.02em; }
     .ok { color: var(--success); } .bad { color: var(--danger); }
   `,
 })

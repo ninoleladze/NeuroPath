@@ -22,7 +22,7 @@
           <a routerLink="/login" [queryParams]="{ returnUrl: '/courses/' + c.id }" class="btn btn-primary">Log in to enroll</a>
         } @else if (progress(); as p) {
           <div class="stack">
-            <strong>{{ p.completedAt ? 'Course completed 🎉' : p.completedLessons + ' of ' + p.totalLessons + ' lessons done' }}</strong>
+            <strong>{{ p.completedAt ? 'Course completed' : p.completedLessons + ' of ' + p.totalLessons + ' lessons done' }}</strong>
             <div class="progress"><span [style.width.%]="p.progressPercent"></span></div>
             <span class="muted small">{{ p.earnedPoints }} points earned</span>
           </div>

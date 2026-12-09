@@ -14,12 +14,12 @@ import { shuffle } from './games';
     <p class="game-caption">Grids finished: <strong>{{ grids() }}</strong></p>
   `,
   styles: `
-    .nh-next { font-size: 1.4rem; color: var(--primary); }
+    .nh-next { font-size: 1.3rem; color: var(--primary) !important; }
     .nh-grid { display: grid; gap: 8px; max-width: 420px; margin: 0 auto; }
-    .nh-cell { aspect-ratio: 1; border-radius: 12px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font: inherit; font-size: clamp(1rem, 4.5vw, 1.4rem); font-weight: 800; cursor: pointer; transition: background 0.15s, transform 0.1s; }
+    .nh-cell { aspect-ratio: 1; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; font-family: var(--mono); font-size: clamp(1rem, 4.5vw, 1.3rem); font-weight: 500; cursor: pointer; transition: background 0.15s, transform 0.1s; }
     .nh-cell:hover { border-color: var(--primary); }
     .nh-cell:active { transform: scale(0.94); }
-    .nh-cell.found { background: color-mix(in srgb, var(--success) 18%, var(--surface-2)); color: var(--success); border-color: transparent; }
+    .nh-cell.found { background: var(--primary-soft); color: var(--primary); border-color: transparent; }
   `,
 })
 export class NumberHunt {

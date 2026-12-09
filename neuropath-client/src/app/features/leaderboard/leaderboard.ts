@@ -13,7 +13,7 @@ import { ApiError } from '../../shared/api-error';
     <div class="container page narrow">
       <div class="page-header">
         <div>
-          <h1>Leaderboard 🏆</h1>
+          <h1>Leaderboard</h1>
           <p>Top brains by points earned.</p>
         </div>
         <div class="tabs" role="tablist">
@@ -68,8 +68,8 @@ import { ApiError } from '../../shared/api-error';
     .place[data-rank='1'] { order: 2; padding-top: 32px; border-color: rgba(251, 191, 36, 0.5); }
     .place[data-rank='2'] { order: 1; }
     .place[data-rank='3'] { order: 3; }
-    .medal { font-size: 1.8rem; }
-    .avatar { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--gradient); color: #fff; font-weight: 700; flex: none; }
+    .medal { font-family: var(--mono); font-size: 0.85rem; color: var(--text-muted); }
+    .avatar { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 12px; background: var(--primary-soft); color: var(--primary); font-weight: 600; flex: none; }
     .avatar.sm { width: 36px; height: 36px; font-size: 0.9rem; }
     .pts { font-weight: 700; }
     .list { padding: 6px; }
@@ -90,7 +90,7 @@ export class Leaderboard {
     { value: 'monthly', label: 'Month' },
     { value: 'alltime', label: 'All time' },
   ];
-  protected readonly medals = ['🥇', '🥈', '🥉'];
+  protected readonly medals = ['1st', '2nd', '3rd'];
   protected readonly period = signal<LeaderboardPeriod>('weekly');
   protected readonly board = httpResource<LeaderboardEntry[]>(() => this.api.url('/api/leaderboard', { period: this.period() }));
   protected readonly podium = computed(() => (this.board.hasValue() ? this.board.value().filter((e) => e.rank <= 3) : []));

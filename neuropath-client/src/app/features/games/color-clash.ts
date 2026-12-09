@@ -30,9 +30,9 @@ const COLOURS: Colour[] = [
     </div>
   `,
   styles: `
-    .cc-word { text-align: center; font-size: clamp(2.6rem, 10vw, 4.2rem); font-weight: 900; letter-spacing: 0.04em; margin: 12px 0 4px; }
+    .cc-word { text-align: center; font-size: clamp(2.6rem, 10vw, 4rem); font-weight: 700; letter-spacing: -0.02em; margin: 12px 0 4px; }
     .cc-options { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; max-width: 420px; margin: 0 auto; }
-    .cc-option { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 16px; border-radius: 14px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font: inherit; font-weight: 800; letter-spacing: 0.05em; cursor: pointer; transition: transform 0.1s, border-color 0.15s; }
+    .cc-option { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 16px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; font-family: var(--mono); font-weight: 500; letter-spacing: 0.06em; cursor: pointer; transition: transform 0.1s, border-color 0.15s; }
     .cc-option:hover { border-color: var(--primary); }
     .cc-option:active { transform: scale(0.96); }
     .cc-swatch { width: 14px; height: 14px; border-radius: 50%; }

@@ -12,18 +12,18 @@ public sealed record EmailContent(string Subject, string Html, string Text);
 /// </summary>
 public static class EmailTemplates
 {
-    private const string Brand = "#6366f1";
-    private const string BrandDark = "#4f46e5";
-    private const string Ink = "#141733";
-    private const string Muted = "#5c628a";
-    private const string Page = "#f3f4fb";
-    private const string Line = "#e6e8f4";
+    private const string Brand = "#15803d";
+    private const string BrandDark = "#166534";
+    private const string Ink = "#0c0d0c";
+    private const string Muted = "#6b6d68";
+    private const string Page = "#f4f4f2";
+    private const string Line = "#e7e6e2";
+    private const string Mono = "ui-monospace,'SF Mono',Menlo,Consolas,monospace";
     private const string Font = "'Inter','Segoe UI',Roboto,Helvetica,Arial,sans-serif";
 
     public static EmailContent Verification(string firstName, string verifyUrl) => Build(
         subject: "Verify your NeuroPath email",
         preheader: "One click and your brain-training account is ready.",
-        emoji: "📬",
         heading: $"Welcome aboard, {firstName}!",
         paragraphs: new[]
         {
@@ -36,7 +36,6 @@ public static class EmailTemplates
     public static EmailContent PasswordReset(string firstName, string resetUrl) => Build(
         subject: "Reset your NeuroPath password",
         preheader: "Use this link to choose a new password. It expires in 1 hour.",
-        emoji: "🔐",
         heading: $"Hi {firstName}, let's get you back in",
         paragraphs: new[]
         {
@@ -47,9 +46,8 @@ public static class EmailTemplates
         features: null);
 
     public static EmailContent Welcome(string firstName, string dashboardUrl) => Build(
-        subject: "Welcome to NeuroPath 🧠",
+        subject: "Welcome to NeuroPath",
         preheader: "Your e-mail is verified. Here's how to get the most out of NeuroPath.",
-        emoji: "🎉",
         heading: $"You're all set, {firstName}!",
         paragraphs: new[]
         {
@@ -59,15 +57,14 @@ public static class EmailTemplates
         note: "Tip: train a little every day to build your streak and climb the weekly leaderboard.",
         features: new[]
         {
-            ("🎮", "Brain games", "Memory, attention, logic and speed games that score you automatically."),
-            ("📚", "Courses & quizzes", "Short lessons about how your brain works, with quizzes to lock it in."),
-            ("🔥", "Streaks & points", "Earn points, unlock achievements and compete on the leaderboard."),
+            ("01", "Brain games", "Memory, attention, logic and speed games that score you automatically."),
+            ("02", "Courses & quizzes", "Short lessons about how your brain works, with quizzes to lock it in."),
+            ("03", "Streaks & points", "Earn points, unlock achievements and compete on the leaderboard."),
         });
 
     private static EmailContent Build(
         string subject,
         string preheader,
-        string emoji,
         string heading,
         IReadOnlyList<string> paragraphs,
         (string Text, string Url, string Color) button,
@@ -91,16 +88,16 @@ public static class EmailTemplates
             <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:560px;">
             <tr><td style="padding:0 4px 16px;font-family:{Font};">
               <table role="presentation" cellspacing="0" cellpadding="0" border="0"><tr>
-                <td style="width:36px;height:36px;border-radius:10px;background:{Brand};background-image:linear-gradient(135deg,#6366f1,#a855f7 55%,#ec4899);color:#ffffff;font-weight:800;font-size:18px;text-align:center;line-height:36px;">N</td>
-                <td style="padding-left:10px;font-size:20px;font-weight:800;color:{Ink};letter-spacing:-0.3px;">Neuro<span style="color:#a855f7;">Path</span></td>
+                <td style="width:36px;height:36px;border-radius:10px;background:{Brand};color:#ffffff;font-weight:800;font-size:18px;text-align:center;line-height:36px;">N</td>
+                <td style="padding-left:10px;font-size:20px;font-weight:800;color:{Ink};letter-spacing:-0.3px;">Neuro<span style="color:{Brand};">Path</span></td>
               </tr></table>
             </td></tr>
-            <tr><td style="background:#ffffff;border-radius:18px;border:1px solid {Line};overflow:hidden;">
+            <tr><td style="background:#ffffff;border-radius:14px;border:1px solid {Line};overflow:hidden;">
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
-              <tr><td style="height:6px;background:{Brand};background-image:linear-gradient(90deg,#6366f1,#a855f7 55%,#ec4899);font-size:0;line-height:0;">&nbsp;</td></tr>
+              <tr><td style="height:4px;background:{Brand};font-size:0;line-height:0;">&nbsp;</td></tr>
               <tr><td style="padding:36px 36px 8px;font-family:{Font};">
-                <div style="font-size:40px;line-height:1;margin-bottom:16px;">{emoji}</div>
-                <h1 style="margin:0 0 16px;font-size:24px;line-height:1.3;font-weight:800;color:{Ink};letter-spacing:-0.4px;">{E(heading)}</h1>
+                
+                <h1 style="margin:0 0 16px;font-size:24px;line-height:1.25;font-weight:600;color:{Ink};letter-spacing:-0.6px;">{E(heading)}</h1>
             """);
 
         foreach (var p in paragraphs)
@@ -115,7 +112,7 @@ public static class EmailTemplates
                     <tr><td style="padding:0 0 12px;">
                       <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background:{Page};border-radius:12px;">
                       <tr>
-                        <td width="52" valign="top" style="padding:14px 0 14px 16px;font-size:24px;line-height:1;">{icon}</td>
+                        <td width="44" valign="top" style="padding:15px 0 14px 16px;font-family:{Mono};font-size:13px;line-height:1.4;font-weight:600;color:{Brand};">{icon}</td>
                         <td style="padding:14px 16px 14px 4px;font-family:{Font};">
                           <div style="font-size:15px;font-weight:700;color:{Ink};">{E(title)}</div>
                           <div style="font-size:14px;line-height:1.5;color:{Muted};">{E(body)}</div>
@@ -130,8 +127,8 @@ public static class EmailTemplates
         var href = E(button.Url);
         html.Append($"""
                 <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin:12px 0 24px;">
-                <tr><td align="center" style="border-radius:12px;background:{button.Color};">
-                  <a href="{href}" target="_blank" style="display:inline-block;padding:14px 28px;font-family:{Font};font-size:16px;font-weight:700;color:#ffffff;text-decoration:none;border-radius:12px;">{E(button.Text)} &rarr;</a>
+                <tr><td align="center" style="border-radius:8px;background:{button.Color};">
+                  <a href="{href}" target="_blank" style="display:inline-block;padding:14px 28px;font-family:{Font};font-size:15px;font-weight:600;color:#ffffff;text-decoration:none;border-radius:8px;">{E(button.Text)} &rarr;</a>
                 </td></tr></table>
                 <p style="margin:0 0 24px;font-size:14px;line-height:1.6;color:{Muted};">{E(note)}</p>
               </td></tr>

@@ -15,11 +15,12 @@
   place-items: center;
   width: 76px;
   height: 76px;
-  border-radius: 50%;
-  background: var(--gradient);
-  color: #fff;
+  border-radius: 16px;
+  background: var(--primary-soft);
+  color: var(--primary);
   font-size: 2rem;
-  font-weight: 800;
+  font-weight: 500;
+  font-family: var(--mono);
   flex: none;
 }
 

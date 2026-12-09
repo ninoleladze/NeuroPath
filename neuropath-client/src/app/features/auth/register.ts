@@ -12,7 +12,7 @@ import { PASSWORD_HINT, strongPassword } from './password-rules';
     <div class="container page">
       <div class="card auth-card">
         @if (done()) {
-          <h1>Check your inbox 📬</h1>
+          <h1>Check your inbox</h1>
           <p class="muted">{{ done() }}</p>
           <p class="muted small">Open the link in the e-mail to verify your account, then log in.</p>
           <a routerLink="/login" class="btn btn-primary btn-block">Go to login</a>

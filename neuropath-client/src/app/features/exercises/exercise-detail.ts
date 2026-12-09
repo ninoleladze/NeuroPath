@@ -7,6 +7,7 @@ import { AuthService } from '../../core/auth.service';
 import { errorMessage } from '../../core/errors';
 import { ExerciseDetail, ExerciseLogResult } from '../../core/models';
 import { ApiError } from '../../shared/api-error';
+import { Icon } from '../../shared/icon';
 import { GamePlayer } from '../games/game-player';
 import { GameResult, gameFor, gameLength } from '../games/games';
 
@@ -15,7 +16,7 @@ type GamePhase = 'intro' | 'playing' | 'result';
 
 @Component({
   selector: 'app-exercise-detail',
-  imports: [RouterLink, DecimalPipe, ApiError, GamePlayer],
+  imports: [RouterLink, DecimalPipe, ApiError, GamePlayer, Icon],
   templateUrl: './exercise-detail.html',
   styleUrl: './exercise-detail.scss',
 })

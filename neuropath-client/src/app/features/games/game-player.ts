@@ -1,4 +1,5 @@
 import { Component, DestroyRef, computed, inject, input, output, signal } from '@angular/core';
+import { Icon } from '../../shared/icon';
 import { ColorClash } from './color-clash';
 import { DigitSpan } from './digit-span';
 import { GameState } from './game-state';
@@ -13,16 +14,16 @@ import { WordScramble } from './word-scramble';
 /** Runs one timed game: 3-2-1 countdown, HUD with score/accuracy/streak, time bar, then emits the result. */
 @Component({
   selector: 'app-game-player',
-  imports: [MemoryMatch, ColorClash, NumberHunt, GridRecall, WordScramble, DigitSpan, MathSprint, MiniSudoku],
+  imports: [Icon, MemoryMatch, ColorClash, NumberHunt, GridRecall, WordScramble, DigitSpan, MathSprint, MiniSudoku],
   providers: [GameState],
   template: `
-    <div class="gp" [style.--g1]="game().colors[0]" [style.--g2]="game().colors[1]">
+    <div class="gp">
       <div class="gp-hud">
         <div class="gp-stat"><span>Score</span><strong>{{ state.score() }}</strong></div>
         <div class="gp-stat"><span>Accuracy</span><strong>{{ state.accuracy() }}%</strong></div>
-        <div class="gp-stat"><span>Streak</span><strong>🔥 {{ state.streak() }}</strong></div>
+        <div class="gp-stat"><span>Streak</span><strong>{{ state.streak() }}</strong></div>
         <div class="gp-time" [class.low]="secondsLeft() <= 10">{{ secondsLeft() }}<small>s</small></div>
-        <button type="button" class="gp-quit" (click)="quit.emit()" aria-label="Quit game">✕</button>
+        <button type="button" class="gp-quit" (click)="quit.emit()" aria-label="Quit game"><app-icon name="x" [size]="16" /></button>
       </div>
       <div class="gp-bar"><span [style.width.%]="percentLeft()"></span></div>
 
@@ -35,7 +36,7 @@ import { WordScramble } from './word-scramble';
         @switch (state.status()) {
           @case ('countdown') {
             @for (n of [count()]; track n) {
-              <div class="gp-count">{{ n || 'Go!' }}</div>
+              <div class="gp-count">{{ n || 'Go' }}</div>
             }
           }
           @case ('playing') {
@@ -51,7 +52,7 @@ import { WordScramble } from './word-scramble';
             }
           }
           @case ('over') {
-            <div class="gp-count small">Time's up! ⏰</div>
+            <div class="gp-count small">Time's up</div>
           }
         }
       </div>
@@ -59,22 +60,28 @@ import { WordScramble } from './word-scramble';
   `,
   styles: `
     .gp { position: relative; }
-    .gp-hud { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .gp-stat { display: flex; flex-direction: column; padding: 6px 14px; border-radius: 12px; background: var(--surface-2); min-width: 84px; }
-    .gp-stat span { font-size: 0.72rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; font-weight: 600; }
-    .gp-stat strong { font-size: 1.25rem; font-variant-numeric: tabular-nums; }
-    .gp-time { margin-left: auto; font-size: 2rem; font-weight: 900; font-variant-numeric: tabular-nums; background: linear-gradient(135deg, var(--g1), var(--g2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
-    .gp-time small { font-size: 1rem; }
-    .gp-time.low { animation: pulse 1s infinite; }
-    .gp-quit { width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--border); background: transparent; color: var(--text-muted); cursor: pointer; font-size: 0.9rem; }
-    .gp-quit:hover { color: var(--danger); border-color: var(--danger); }
-    .gp-bar { height: 6px; border-radius: 99px; background: var(--surface-2); overflow: hidden; margin: 12px 0 8px; }
-    .gp-bar span { display: block; height: 100%; background: linear-gradient(90deg, var(--g1), var(--g2)); transition: width 0.25s linear; }
+    .gp-hud { display: flex; align-items: stretch; gap: 0; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+    .gp-stat { display: flex; flex-direction: column; justify-content: center; padding: 8px 16px; border-right: 1px solid var(--border); min-width: 92px; }
+    .gp-stat span { font-family: var(--mono); font-size: 0.68rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.08em; }
+    .gp-stat strong { font-family: var(--mono); font-size: 1.2rem; font-weight: 500; font-variant-numeric: tabular-nums; }
+    .gp-time { margin-left: auto; display: flex; align-items: center; padding: 0 16px; font-family: var(--mono); font-size: 1.6rem; font-weight: 500; font-variant-numeric: tabular-nums; }
+    .gp-time small { font-size: 0.9rem; color: var(--text-muted); margin-left: 2px; }
+    .gp-time.low { color: var(--danger); animation: pulse 1s infinite; }
+    .gp-quit { display: grid; place-items: center; width: 48px; border: 0; border-left: 1px solid var(--border); background: transparent; color: var(--text-muted); cursor: pointer; }
+    .gp-quit:hover { color: var(--danger); background: var(--surface-2); }
+    .gp-bar { height: 3px; border-radius: 99px; background: var(--surface-2); overflow: hidden; margin: 10px 0 8px; }
+    .gp-bar span { display: block; height: 100%; background: var(--primary); transition: width 0.25s linear; }
     .gp-board { position: relative; min-height: 360px; padding: 16px 0 4px; display: flex; flex-direction: column; justify-content: center; }
-    .gp-count { text-align: center; font-size: clamp(4rem, 16vw, 7rem); font-weight: 900; background: linear-gradient(135deg, var(--g1), var(--g2)); -webkit-background-clip: text; background-clip: text; color: transparent; animation: pop 0.6s; }
-    .gp-count.small { font-size: 2.4rem; }
-    .gp-pop { position: absolute; top: 0; right: 8px; font-size: 1.4rem; font-weight: 900; color: var(--success); animation: float-up 0.8s forwards; pointer-events: none; z-index: 2; }
+    .gp-count { text-align: center; font-family: var(--mono); font-size: clamp(4rem, 14vw, 6rem); font-weight: 500; letter-spacing: -0.05em; color: var(--text); animation: pop 0.4s; }
+    .gp-count.small { font-family: var(--font); font-size: 1.8rem; font-weight: 600; letter-spacing: -0.03em; }
+    .gp-pop { position: absolute; top: 0; right: 8px; font-family: var(--mono); font-size: 1.1rem; font-weight: 500; color: var(--success); animation: float-up 0.8s forwards; pointer-events: none; z-index: 2; }
     .gp-pop.bad { color: var(--danger); }
+    @media (max-width: 520px) {
+      .gp-stat { min-width: 0; padding: 6px 10px; }
+      .gp-stat strong { font-size: 1rem; }
+      .gp-time { font-size: 1.2rem; padding: 0 10px; }
+      .gp-quit { width: 40px; }
+    }
   `,
 })
 export class GamePlayer {

@@ -96,6 +96,7 @@
                     <div class="result-actions">
                       <button type="button" class="btn btn-primary btn-lg" (click)="play()"><app-icon name="replay" [size]="16" /> Play again</button>
                       <a routerLink="/games" class="btn btn-lg">More games</a>
+                      <a routerLink="/leaderboard" [queryParams]="{ tab: 'games', id: ex.id }" class="btn btn-lg btn-ghost"><app-icon name="trophy" [size]="16" /> Leaderboard</a>
                     </div>
                   </div>
                 }

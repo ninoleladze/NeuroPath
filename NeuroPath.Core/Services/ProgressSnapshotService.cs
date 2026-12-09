@@ -79,7 +79,8 @@ public class ProgressSnapshotService : IProgressSnapshotService
     }
 
     public async Task<List<BrainAreaBreakdownDto>> GetBrainAreaBreakdownAsync(string userId)
-        => await _db.UserBrainAreas.AsNoTracking()
+    {
+        var rows = await _db.UserBrainAreas.AsNoTracking()
             .Where(b => b.UserId == userId)
             .OrderBy(b => b.BrainArea.DisplayOrder)
             .Select(b => new BrainAreaBreakdownDto
@@ -87,12 +88,21 @@ public class ProgressSnapshotService : IProgressSnapshotService
                 BrainAreaId = b.BrainAreaId,
                 BrainAreaName = b.BrainArea.Name,
                 Color = b.BrainArea.Color,
-                CurrentLevel = b.CurrentLevel,
                 ExperiencePoints = b.ExperiencePoints,
                 TotalExercises = b.TotalExercises,
                 AverageAccuracy = b.AverageAccuracy
             })
             .ToListAsync();
+
+        // Level is derived from XP, so the curve applies to everyone at once (no stale stored levels).
+        foreach (var row in rows)
+        {
+            row.CurrentLevel = BrainLevels.LevelFor(row.ExperiencePoints);
+            row.LevelExperience = row.ExperiencePoints - BrainLevels.StartOf(row.CurrentLevel);
+            row.NextLevelExperience = BrainLevels.Cost(row.CurrentLevel);
+        }
+        return rows;
+    }
 
     public async Task TakeSnapshotAsync(string userId)
     {

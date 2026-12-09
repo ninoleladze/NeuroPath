@@ -42,9 +42,6 @@ export class Dashboard {
     this.sessions.hasValue() ? this.sessions.value().find((s) => s.status === 'InProgress') ?? null : null,
   );
   protected readonly currentStreak = computed(() => (this.streak.hasValue() ? this.streak.value().currentStreak : 0));
-  protected readonly maxXp = computed(() =>
-    this.areas.hasValue() ? Math.max(1, ...this.areas.value().map((a) => a.experiencePoints)) : 1,
-  );
   protected readonly greeting = (() => {
     const h = new Date().getHours();
     return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';

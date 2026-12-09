@@ -10,7 +10,6 @@ namespace NeuroPath.Core.Services;
 
 public class ProgressionService : IProgressionService
 {
-    private const int ExperiencePerLevel = 500;
 
     private readonly INeuroPathDbContext _db;
 
@@ -109,7 +108,7 @@ public class ProgressionService : IProgressionService
             progress.AverageAccuracy = ((progress.AverageAccuracy * progress.TotalExercises) + accuracy) / (progress.TotalExercises + 1);
             progress.TotalExercises++;
             progress.ExperiencePoints += experience;
-            progress.CurrentLevel = 1 + progress.ExperiencePoints / ExperiencePerLevel;
+            progress.CurrentLevel = BrainLevels.LevelFor(progress.ExperiencePoints);
             progress.LastTrainedAt = DateTime.UtcNow;
         }
     }

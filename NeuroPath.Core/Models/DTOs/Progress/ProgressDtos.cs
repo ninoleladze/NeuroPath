@@ -20,6 +20,10 @@ public class BrainAreaBreakdownDto
     public string? Color { get; set; }
     public int CurrentLevel { get; set; }
     public int ExperiencePoints { get; set; }
+    /// <summary>XP earned inside the current level.</summary>
+    public int LevelExperience { get; set; }
+    /// <summary>XP the current level needs in total before the next one.</summary>
+    public int NextLevelExperience { get; set; }
     public int TotalExercises { get; set; }
     public decimal AverageAccuracy { get; set; }
 }

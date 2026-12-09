@@ -11,6 +11,9 @@ public abstract class ApiControllerBase : ControllerBase
     protected string CurrentUserId
         => User.FindFirstValue(ClaimTypes.NameIdentifier) ?? throw new UnauthorizedAccessException("User is not authenticated.");
 
+    /// <summary>The caller's id when signed in (also on anonymous endpoints), otherwise null.</summary>
+    protected string? OptionalUserId => User.FindFirstValue(ClaimTypes.NameIdentifier);
+
     protected bool IsAdmin => User.IsInRole(AppRoles.Admin);
 
     protected bool IsContentManager => IsAdmin || User.IsInRole(AppRoles.Trainer);

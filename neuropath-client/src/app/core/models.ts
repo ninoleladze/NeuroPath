@@ -290,6 +290,8 @@ export interface BrainAreaProgress {
   color: string | null;
   currentLevel: number;
   experiencePoints: number;
+  levelExperience: number;
+  nextLevelExperience: number;
   totalExercises: number;
   averageAccuracy: number;
 }
@@ -371,4 +373,55 @@ export interface GameBonus {
   bonusPoints: number;
   chest: Chest | null;
   chestsUntilEpic: number;
+}
+
+// ---- Per-game / per-quiz leaderboards ----
+export type BoardKind = 'game' | 'quiz';
+
+export interface BoardEntry {
+  rank: number;
+  userId: string;
+  userName: string;
+  avatarUrl: string | null;
+  score: number;
+  accuracy: number | null;
+  seconds: number | null;
+  plays: number;
+  achievedAt: string;
+}
+
+export interface Board {
+  id: number;
+  title: string;
+  kind: BoardKind;
+  players: number;
+  entries: BoardEntry[];
+  me: BoardEntry | null;
+}
+
+export interface Champion {
+  id: number;
+  title: string;
+  kind: BoardKind;
+  players: number;
+  champion: BoardEntry | null;
+  myRank: number | null;
+}
+
+export interface Champions {
+  games: Champion[];
+  quizzes: Champion[];
+}
+
+export interface StreakEntry {
+  rank: number;
+  userId: string;
+  userName: string;
+  avatarUrl: string | null;
+  days: number;
+}
+
+export interface StreakBoard {
+  current: StreakEntry[];
+  longest: StreakEntry[];
 }

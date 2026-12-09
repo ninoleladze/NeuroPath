@@ -1,0 +1,73 @@
+.narrow { max-width: 880px; }
+
+.bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 18px; }
+.small-tabs button { font-size: 0.82rem; }
+
+/* ---- Overall ---- */
+.podium { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 20px; align-items: end; }
+.place { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; padding: 20px 10px; }
+.place[data-rank='1'] { order: 2; padding-top: 32px; border-color: rgba(251, 191, 36, 0.5); }
+.place[data-rank='2'] { order: 1; }
+.place[data-rank='3'] { order: 3; }
+.medal { font-family: var(--mono); font-size: 0.85rem; color: var(--text-muted); }
+.avatar { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 12px; background: var(--primary-soft); color: var(--primary); font-weight: 600; flex: none; }
+.avatar.sm { width: 36px; height: 36px; font-size: 0.9rem; }
+.pts { font-weight: 700; white-space: nowrap; }
+
+/* ---- Lists ---- */
+.list { padding: 6px; }
+.list-title { display: flex; align-items: center; gap: 6px; font-size: 0.95rem; margin: 6px 8px 4px; }
+.entry { display: flex; align-items: center; gap: 14px; padding: 12px; border-radius: var(--radius-sm); }
+.entry + .entry { border-top: 1px solid var(--border); }
+.entry.me, .place.me { background: color-mix(in srgb, var(--primary) 14%, transparent); }
+.entry.first .rank { color: #f59e0b; }
+.rank { width: 40px; display: inline-flex; align-items: center; font-weight: 700; color: var(--text-muted); flex: none; }
+.who { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.who strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gap { text-align: center; color: var(--text-muted); line-height: 1; padding: 2px 0; }
+.empty { padding: 20px; text-align: center; color: var(--text-muted); margin: 0; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+
+/* ---- Champions grid ---- */
+.cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.champ {
+  display: flex; flex-direction: column; align-items: stretch; gap: 10px; text-align: left; cursor: pointer;
+  font: inherit; color: inherit; padding: 14px;
+  transition: border-color 0.15s, transform 0.15s;
+  &:hover { border-color: var(--border-strong); transform: translateY(-1px); }
+  &.mine { border-color: color-mix(in srgb, #f59e0b 60%, var(--border)); }
+}
+.champ-top { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.game-icon { flex: none; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 10px; background: var(--primary-soft); color: var(--primary); }
+.crown {
+  display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-radius: var(--radius-sm);
+  background: color-mix(in srgb, #f59e0b 12%, transparent); color: #b45309; font-size: 0.86rem;
+  .name { flex: 1; min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
+  .score { font-weight: 700; }
+}
+:host-context(:root[data-theme='dark']) .crown { color: #fbbf24; }
+.empty-crown { background: var(--surface-2); color: var(--text-muted); }
+.my { color: var(--primary); font-weight: 600; }
+
+/* ---- One board ---- */
+.back { margin-bottom: 10px; }
+.board-head { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.board-head h2 { margin: 0; font-size: 1.2rem; }
+.board-head .game-icon { width: 44px; height: 44px; }
+.board-head .play { margin-left: auto; }
+.you {
+  margin-bottom: 12px; padding: 10px 12px; border-radius: var(--radius-sm); font-size: 0.9rem;
+  background: var(--primary-soft); border: 1px solid color-mix(in srgb, var(--primary) 25%, transparent);
+}
+
+@media (max-width: 760px) {
+  .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .two { grid-template-columns: 1fr; }
+}
+@media (max-width: 520px) {
+  .podium { gap: 8px; }
+  .place { padding: 14px 6px; }
+  .entry { gap: 10px; padding: 10px 8px; }
+  .champ { padding: 12px; }
+}

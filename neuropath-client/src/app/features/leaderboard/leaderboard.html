@@ -1,0 +1,187 @@
+<div class="container page narrow">
+  <div class="page-header">
+    <div>
+      <h1>Leaderboard</h1>
+      <p>Who's on top overall, in every game and every quiz.</p>
+    </div>
+  </div>
+
+  <div class="bar">
+    <div class="tabs" role="tablist" aria-label="Board">
+      @for (t of tabs; track t.value) {
+        <button type="button" role="tab" [class.active]="tab() === t.value" [attr.aria-selected]="tab() === t.value" (click)="select(t.value)">{{ t.label }}</button>
+      }
+    </div>
+    @if (tab() !== 'streaks') {
+      <div class="tabs small-tabs" role="tablist" aria-label="Period">
+        @for (p of periods; track p.value) {
+          <button type="button" role="tab" [class.active]="period() === p.value" [attr.aria-selected]="period() === p.value" (click)="setPeriod(p.value)">{{ p.label }}</button>
+        }
+      </div>
+    }
+  </div>
+
+  @switch (tab()) {
+    <!-- ================= Overall ================= -->
+    @case ('overall') {
+      @if (board.isLoading()) {
+        <div class="skeleton" style="min-height: 320px"></div>
+      } @else if (board.error()) {
+        <app-api-error [error]="board.error()" (retry)="board.reload()" />
+      } @else if (board.hasValue()) {
+        @if (podium().length) {
+          <div class="podium">
+            @for (e of podium(); track e.userId) {
+              <div class="card place" [attr.data-rank]="e.rank" [class.me]="isMe(e.userId)">
+                <span class="medal">{{ medals[e.rank - 1] }}</span>
+                <span class="avatar">{{ e.userName.charAt(0).toUpperCase() }}</span>
+                <strong>{{ e.userName }}</strong>
+                <span class="pts">{{ e.totalPoints | number }} pts</span>
+              </div>
+            }
+          </div>
+        }
+        <div class="card list">
+          @for (e of board.value(); track e.userId) {
+            <div class="entry" [class.me]="isMe(e.userId)">
+              <span class="rank">#{{ e.rank }}</span>
+              <span class="avatar sm">{{ e.userName.charAt(0).toUpperCase() }}</span>
+              <div class="who">
+                <strong>{{ e.userName }}</strong>
+                <span class="muted small">{{ e.exercisesCompleted }} exercises · {{ e.quizzesCompleted }} quizzes</span>
+              </div>
+              <span class="pts">{{ e.totalPoints | number }}</span>
+            </div>
+          } @empty {
+            <p class="empty">No one has scored points in this period yet — be the first!</p>
+          }
+        </div>
+      }
+    }
+
+    <!-- ================= Streaks ================= -->
+    @case ('streaks') {
+      @if (streaks.isLoading()) {
+        <div class="skeleton" style="min-height: 320px"></div>
+      } @else if (streaks.error()) {
+        <app-api-error [error]="streaks.error()" (retry)="streaks.reload()" />
+      } @else if (streaks.hasValue()) {
+        <div class="two">
+          @for (col of [{ title: 'Current streak', rows: streaks.value().current }, { title: 'Longest ever', rows: streaks.value().longest }]; track col.title) {
+            <section class="card list">
+              <h2 class="list-title"><app-icon name="flame" [size]="16" /> {{ col.title }}</h2>
+              @for (e of col.rows; track e.userId) {
+                <div class="entry" [class.me]="isMe(e.userId)">
+                  <span class="rank">#{{ e.rank }}</span>
+                  <span class="avatar sm">{{ e.userName.charAt(0).toUpperCase() }}</span>
+                  <div class="who"><strong>{{ e.userName }}</strong></div>
+                  <span class="pts">{{ e.days }} <small class="muted">days</small></span>
+                </div>
+              } @empty {
+                <p class="empty">No streaks yet. Play today to start one!</p>
+              }
+            </section>
+          }
+        </div>
+      }
+    }
+
+    <!-- ================= Games / quizzes ================= -->
+    @default {
+      @if (selectedId()) {
+        <!-- One board -->
+        <button type="button" class="btn btn-sm btn-ghost back" (click)="select(tab())"><app-icon name="back" [size]="14" /> All {{ tab() }}</button>
+
+        @if (detail.isLoading() && !detail.hasValue()) {
+          <div class="skeleton" style="min-height: 320px"></div>
+        } @else if (detail.error()) {
+          <app-api-error [error]="detail.error()" (retry)="detail.reload()" />
+        } @else if (detail.hasValue()) {
+          @let d = detail.value();
+          <div class="board-head">
+            <span class="game-icon"><app-icon [name]="iconFor(d)" [size]="22" /></span>
+            <div>
+              <h2>{{ nameFor(d) }}</h2>
+              <span class="muted small">{{ d.players }} {{ d.players === 1 ? 'player' : 'players' }} · best {{ d.kind === 'quiz' ? 'result' : 'score' }} per player</span>
+            </div>
+            @if (d.kind === 'game') {
+              <a class="btn btn-primary btn-sm play" [routerLink]="['/exercises', d.id]"><app-icon name="play" [size]="12" /> Play</a>
+            } @else {
+              <a class="btn btn-primary btn-sm play" [routerLink]="['/quizzes', d.id]"><app-icon name="play" [size]="12" /> Take quiz</a>
+            }
+          </div>
+
+          @if (d.me; as me) {
+            <div class="you">
+              You're <strong>#{{ me.rank }}</strong> of {{ d.players }} with {{ scoreText(me, d.kind) }}.
+              @if (me.rank > 1 && d.entries[me.rank - 2]; as above) {
+                Beat <strong>{{ above.userName }}</strong> ({{ scoreText(above, d.kind) }}) to move up.
+              } @else if (me.rank === 1) {
+                You're the champion. Defend your crown!
+              }
+            </div>
+          }
+
+          <div class="card list">
+            @for (e of d.entries; track e.userId) {
+              <div class="entry" [class.me]="isMe(e.userId)" [class.first]="e.rank === 1">
+                <span class="rank">{{ e.rank === 1 ? '' : '#' + e.rank }}@if (e.rank === 1) { <app-icon name="trophy" [size]="16" /> }</span>
+                <span class="avatar sm">{{ e.userName.charAt(0).toUpperCase() }}</span>
+                <div class="who">
+                  <strong>{{ e.userName }}</strong>
+                  <span class="muted small">{{ detailText(e, d.kind) }}</span>
+                </div>
+                <span class="pts mono">{{ scoreText(e, d.kind) }}</span>
+              </div>
+            } @empty {
+              <p class="empty">Nobody has played this {{ d.kind }} in this period. The crown is yours for the taking!</p>
+            }
+            @if (myRowOutside(); as me) {
+              <div class="gap" aria-hidden="true">⋯</div>
+              <div class="entry me">
+                <span class="rank">#{{ me.rank }}</span>
+                <span class="avatar sm">{{ me.userName.charAt(0).toUpperCase() }}</span>
+                <div class="who"><strong>{{ me.userName }}</strong><span class="muted small">{{ detailText(me, d.kind) }}</span></div>
+                <span class="pts mono">{{ scoreText(me, d.kind) }}</span>
+              </div>
+            }
+          </div>
+        }
+      } @else {
+        <!-- Champions grid -->
+        @if (champions.isLoading() && !champions.hasValue()) {
+          <div class="skeleton" style="min-height: 320px"></div>
+        } @else if (champions.error()) {
+          <app-api-error [error]="champions.error()" (retry)="champions.reload()" />
+        } @else {
+          <div class="cards">
+            @for (c of cards(); track c.id) {
+              <button type="button" class="card champ" [class.mine]="c.myRank === 1" (click)="select(tab(), c.id)">
+                <div class="champ-top">
+                  <span class="game-icon"><app-icon [name]="iconFor(c)" [size]="18" /></span>
+                  <strong class="title">{{ nameFor(c) }}</strong>
+                </div>
+                @if (c.champion; as top) {
+                  <div class="crown">
+                    <app-icon name="trophy" [size]="14" />
+                    <span class="name">{{ top.userName }}</span>
+                    <span class="mono score">{{ scoreText(top, c.kind) }}</span>
+                  </div>
+                  <span class="meta small muted">
+                    {{ c.players }} {{ c.players === 1 ? 'player' : 'players' }}
+                    @if (c.myRank) { · <span class="my">you #{{ c.myRank }}</span> }
+                  </span>
+                } @else {
+                  <div class="crown empty-crown"><app-icon name="trophy" [size]="14" /> No champion yet</div>
+                  <span class="meta small muted">Be the first!</span>
+                }
+              </button>
+            } @empty {
+              <p class="empty">Nothing here yet.</p>
+            }
+          </div>
+        }
+      }
+    }
+  }
+</div>

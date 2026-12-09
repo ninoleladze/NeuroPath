@@ -20,6 +20,7 @@
         <p class="muted">{{ r.score }} / {{ r.maxScore }} points · attempt #{{ r.attemptNumber }} · +{{ r.pointsAwarded }} points awarded</p>
         <div class="row" style="justify-content: center">
           <button type="button" class="btn" (click)="start()">Retry</button>
+          <a routerLink="/leaderboard" [queryParams]="{ tab: 'quizzes', id: id() }" class="btn">Leaderboard</a>
           <a routerLink="/dashboard" class="btn btn-primary">Dashboard</a>
         </div>
       </section>

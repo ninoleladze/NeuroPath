@@ -95,9 +95,9 @@
                 <span class="dot" [style.background]="a.color || 'var(--primary)'"></span>
                 <strong>{{ a.brainAreaName }}</strong>
                 <span class="spacer"></span>
-                <span class="muted small">Lv {{ a.currentLevel }} · {{ a.experiencePoints }} XP</span>
+                <span class="muted small">Lv {{ a.currentLevel }} · {{ a.levelExperience }} / {{ a.nextLevelExperience }} XP</span>
               </div>
-              <div class="progress"><span [style.width.%]="(a.experiencePoints / maxXp()) * 100"></span></div>
+              <div class="progress"><span [style.width.%]="(a.levelExperience / (a.nextLevelExperience || 1)) * 100"></span></div>
             </div>
           }
         </div>

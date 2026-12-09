@@ -48,6 +48,26 @@ public class LeaderboardController : ApiControllerBase
     public async Task<ActionResult<List<LeaderboardEntryDto>>> Get([FromQuery] string period = "weekly")
         => Ok(await _leaderboard.GetLeaderboardAsync(period));
 
+    /// <summary>Who holds #1 on every game and quiz (and the caller's own rank on each).</summary>
+    [HttpGet("champions")]
+    [AllowAnonymous]
+    public async Task<ActionResult<ChampionsDto>> Champions([FromQuery] string period = "alltime")
+        => Ok(await _leaderboard.GetChampionsAsync(period, OptionalUserId));
+
+    [HttpGet("games/{exerciseId:int}")]
+    [AllowAnonymous]
+    public async Task<ActionResult<BoardDto>> Game(int exerciseId, [FromQuery] string period = "alltime")
+        => OkOrNotFound(await _leaderboard.GetGameBoardAsync(exerciseId, period, OptionalUserId));
+
+    [HttpGet("quizzes/{quizId:int}")]
+    [AllowAnonymous]
+    public async Task<ActionResult<BoardDto>> Quiz(int quizId, [FromQuery] string period = "alltime")
+        => OkOrNotFound(await _leaderboard.GetQuizBoardAsync(quizId, period, OptionalUserId));
+
+    [HttpGet("streaks")]
+    [AllowAnonymous]
+    public async Task<ActionResult<StreakBoardDto>> Streaks() => Ok(await _leaderboard.GetStreakBoardAsync());
+
     [HttpPost("refresh")]
     [Authorize(Roles = AppRoles.Admin)]
     public async Task<IActionResult> Refresh([FromQuery] string period = "weekly")

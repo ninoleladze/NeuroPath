@@ -121,6 +121,13 @@ var forwarding = builder.Configuration.GetSection("ForwardedHeaders");
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
 {
     options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    // PaaS hosts (e.g. Render) put a load balancer with changing IPs in front of the app.
+    // Only enable this when the app is reachable exclusively through that proxy.
+    if (forwarding.GetValue<bool>("TrustAllProxies"))
+    {
+        options.KnownProxies.Clear();
+        options.KnownIPNetworks.Clear();
+    }
     foreach (var proxy in forwarding.GetSection("KnownProxies").Get<string[]>() ?? Array.Empty<string>())
         options.KnownProxies.Add(IPAddress.Parse(proxy));
     foreach (var network in forwarding.GetSection("KnownNetworks").Get<string[]>() ?? Array.Empty<string>())

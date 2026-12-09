@@ -83,4 +83,9 @@ export class ApiService {
   changePassword(currentPassword: string, newPassword: string) {
     return this.post<void>('/api/auth/change-password', { currentPassword, newPassword });
   }
+
+  /** Password may be empty for accounts created with Google or Facebook. */
+  deleteAccount(password: string) {
+    return firstValueFrom(this.http.delete<void>(this.url('/api/users/me'), { body: { password } }));
+  }
 }

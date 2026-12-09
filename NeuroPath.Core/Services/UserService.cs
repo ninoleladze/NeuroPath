@@ -149,7 +149,8 @@ public class UserService : IUserService
     {
         var user = await _userManager.FindByIdAsync(userId);
         if (user == null || !user.IsActive) return false;
-        if (!await _userManager.CheckPasswordAsync(user, password))
+        // Accounts made through Google or Facebook have no password; the signed-in session is the proof.
+        if (await _userManager.HasPasswordAsync(user) && !await _userManager.CheckPasswordAsync(user, password))
             throw new BusinessRuleException("The password is incorrect.");
 
         if (await _userManager.IsInRoleAsync(user, AppRoles.Admin) && (await _userManager.GetUsersInRoleAsync(AppRoles.Admin)).Count(a => a.IsActive) <= 1)
@@ -196,6 +197,8 @@ public class UserService : IUserService
         user.EmailConfirmed = false;
         user.IsEmailVerified = false;
         EnsureSucceeded(await _userManager.UpdateAsync(user));
+        foreach (var login in await _userManager.GetLoginsAsync(user))
+            EnsureSucceeded(await _userManager.RemoveLoginAsync(user, login.LoginProvider, login.ProviderKey));
         EnsureSucceeded(await _userManager.RemovePasswordAsync(user));
         EnsureSucceeded(await _userManager.UpdateSecurityStampAsync(user));
 

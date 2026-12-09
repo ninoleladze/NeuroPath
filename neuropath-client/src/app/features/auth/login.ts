@@ -3,15 +3,18 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
 import { errorMessage } from '../../core/errors';
+import { SocialLogin } from './social-login';
 
 @Component({
   selector: 'app-login',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, SocialLogin],
   template: `
     <div class="container page">
       <div class="card auth-card">
         <h1>Welcome back</h1>
         <p class="muted">Log in to continue your training.</p>
+
+        <app-social-login [returnUrl]="returnUrl()" />
 
         <form class="form" [formGroup]="form" (ngSubmit)="submit()">
           @if (error()) {

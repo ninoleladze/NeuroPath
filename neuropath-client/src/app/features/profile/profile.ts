@@ -97,6 +97,25 @@ export class Profile {
     }
   }
 
+  protected readonly deletePassword = signal('');
+  protected readonly deleting = signal(false);
+  protected readonly deleteError = signal<string | null>(null);
+
+  protected async deleteAccount(): Promise<void> {
+    if (!confirm('Delete your NeuroPath account for good? This cannot be undone.')) return;
+    this.deleting.set(true);
+    this.deleteError.set(null);
+    try {
+      await this.api.deleteAccount(this.deletePassword());
+      this.auth.clearSession();
+      await this.router.navigateByUrl('/');
+    } catch (e) {
+      this.deleteError.set(errorMessage(e));
+    } finally {
+      this.deleting.set(false);
+    }
+  }
+
   protected async changePassword(): Promise<void> {
     if (this.passwordForm.invalid) {
       this.passwordForm.markAllAsTouched();

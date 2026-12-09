@@ -13,4 +13,5 @@ public interface IAuthService
     Task<bool> ResetPasswordAsync(ResetPasswordDto dto);
     Task<bool> ChangePasswordAsync(string userId, ChangePasswordDto dto);
     Task LogoutAsync(string userId);
+    Task<AuthResponseDto> ExternalLoginAsync(ExternalIdentity identity, string? ipAddress);
 }

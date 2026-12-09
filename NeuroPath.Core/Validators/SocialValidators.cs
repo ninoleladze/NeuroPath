@@ -82,5 +82,6 @@ public class SetRoleDtoValidator : AbstractValidator<SetRoleDto>
 
 public class DeleteAccountDtoValidator : AbstractValidator<DeleteAccountDto>
 {
-    public DeleteAccountDtoValidator() => RuleFor(x => x.Password).NotEmpty().MaximumLength(128);
+    // Empty is allowed: Google and Facebook accounts have no password to confirm with.
+    public DeleteAccountDtoValidator() => RuleFor(x => x.Password).MaximumLength(128);
 }

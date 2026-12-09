@@ -236,6 +236,106 @@ public class AuthService : IAuthService
         if (user != null) await _userManager.UpdateSecurityStampAsync(user);
     }
 
+    /// <summary>
+    /// Signs in with an identity Google or Facebook has already confirmed. Finds the account by its
+    /// provider link, links an existing account with the same confirmed e-mail, or creates a new one.
+    /// </summary>
+    public async Task<AuthResponseDto> ExternalLoginAsync(ExternalIdentity identity, string? ipAddress)
+    {
+        var user = await _userManager.FindByLoginAsync(identity.Provider, identity.ProviderKey);
+        var isNew = false;
+
+        if (user == null)
+        {
+            if (string.IsNullOrWhiteSpace(identity.Email) || !identity.EmailVerified)
+                throw new BusinessRuleException($"Your {identity.Provider} account has no confirmed e-mail address. Please sign up with e-mail instead.");
+
+            user = await _userManager.FindByEmailAsync(identity.Email);
+            if (user != null)
+                await LinkExternalLoginAsync(user, identity);
+            else
+            {
+                user = await CreateExternalUserAsync(identity);
+                isNew = true;
+            }
+        }
+
+        if (user.IsBlocked || !user.IsActive) throw new UnauthorizedAccessException("Account is not available.");
+
+        if (string.IsNullOrEmpty(user.AvatarUrl) && !string.IsNullOrEmpty(identity.PictureUrl))
+            user.AvatarUrl = identity.PictureUrl;
+        user.LastLoginAt = DateTime.UtcNow;
+        await _userManager.UpdateAsync(user);
+
+        if (isNew)
+        {
+            try { await _email.SendWelcomeEmailAsync(user.Email!, identity.FirstName ?? "there"); }
+            catch (Exception ex) { _logger.LogWarning(ex, "Welcome e-mail failed for new {Provider} user {UserId}", identity.Provider, user.Id); }
+        }
+
+        return await IssueTokensAsync(user, ipAddress, NewRefreshToken());
+    }
+
+    private async Task LinkExternalLoginAsync(User user, ExternalIdentity identity)
+    {
+        if (!user.IsEmailVerified)
+        {
+            // Someone registered this address but never proved they own it. The provider just proved
+            // who does, so drop the unproven password: otherwise whoever set it could still sign in.
+            if (await _userManager.HasPasswordAsync(user))
+                EnsureSucceeded(await _userManager.RemovePasswordAsync(user));
+            await RevokeAllRefreshTokensAsync(user.Id);
+            MarkEmailVerified(user);
+        }
+
+        EnsureSucceeded(await _userManager.AddLoginAsync(user, new UserLoginInfo(identity.Provider, identity.ProviderKey, identity.Provider)));
+    }
+
+    private async Task<User> CreateExternalUserAsync(ExternalIdentity identity)
+    {
+        var user = new User
+        {
+            UserName = await UniqueUserNameAsync(identity.Email!),
+            Email = identity.Email,
+            CreatedAt = DateTime.UtcNow
+        };
+        MarkEmailVerified(user);
+
+        await using var transaction = await _db.Database.BeginTransactionAsync();
+        EnsureSucceeded(await _userManager.CreateAsync(user));
+        EnsureSucceeded(await _userManager.AddToRoleAsync(user, AppRoles.User));
+        EnsureSucceeded(await _userManager.AddLoginAsync(user, new UserLoginInfo(identity.Provider, identity.ProviderKey, identity.Provider)));
+
+        _db.UserProfiles.Add(new UserProfile { UserId = user.Id, FirstName = identity.FirstName ?? string.Empty, LastName = identity.LastName ?? string.Empty });
+        _db.UserSettings.Add(new UserSettings { UserId = user.Id });
+        _db.Streaks.Add(new Streak { UserId = user.Id, LastActivityDate = DateTime.UtcNow });
+        await _db.SaveChangesAsync();
+        await transaction.CommitAsync();
+        return user;
+    }
+
+    private static void MarkEmailVerified(User user)
+    {
+        user.IsEmailVerified = true;
+        user.EmailConfirmed = true;
+        user.EmailVerifiedAt = DateTime.UtcNow;
+    }
+
+    /// <summary>Builds a username from the e-mail's local part, adding digits when it is taken.</summary>
+    private async Task<string> UniqueUserNameAsync(string email)
+    {
+        var local = new string(email.Split('@')[0].Where(c => char.IsAsciiLetterOrDigit(c) || c is '.' or '_' or '-').ToArray());
+        var baseName = local.Length >= 3 ? local[..Math.Min(local.Length, 20)] : "player";
+
+        if (await _userManager.FindByNameAsync(baseName) == null) return baseName;
+        for (var i = 0; i < 20; i++)
+        {
+            var candidate = $"{baseName}{Random.Shared.Next(1000, 10000)}";
+            if (await _userManager.FindByNameAsync(candidate) == null) return candidate;
+        }
+        return $"{baseName}{Guid.NewGuid():N}"[..30];
+    }
+
     private static (string Token, string Hash) NewRefreshToken()
     {
         var token = TokenHasher.NewToken();

@@ -61,7 +61,7 @@ PostgreSQL (Neon, Frankfurt)           Brevo (transactional e-mail)
 - **Gamification**: points ledger, streaks, achievements, certificates, leaderboards, weekly challenges and a shop
 - **Social**: friends, teams, direct messages, comments, bookmarks and notifications
 - **Support**: support tickets and feedback
-- **Accounts**: registration with e-mail verification, password reset, refresh-token rotation and self-service account deletion
+- **Accounts**: registration with e-mail verification or Google and Facebook sign-in, password reset, refresh-token rotation and self-service account deletion
 
 The full endpoint list with access rules is in [docs/API.md](docs/API.md).
 
@@ -173,6 +173,7 @@ The live demo runs on Render's free plan — the API as a Docker web service, th
 | `Seed` | Admin account and whether to apply migrations outside Development |
 | `ClientApp` | Front-end URL and allowed CORS origins |
 | `SmtpSettings` | Outgoing e-mail |
+| `ExternalAuth` | Google client id and Facebook app id and secret for social sign-in, see [docs/SOCIAL-LOGIN.md](docs/SOCIAL-LOGIN.md) |
 | `FileUploadSettings` | Upload folder, public path, size limits and allowed extensions |
 | `RateLimitSettings` | Global, auth and upload rate limits |
 | `Gamification` | Daily point cap, scored repeats per exercise and minimum exercise duration |

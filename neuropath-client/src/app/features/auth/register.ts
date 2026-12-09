@@ -3,11 +3,12 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
 import { errorMessage } from '../../core/errors';
+import { SocialLogin } from './social-login';
 import { PASSWORD_HINT, strongPassword } from './password-rules';
 
 @Component({
   selector: 'app-register',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, SocialLogin],
   template: `
     <div class="container page">
       <div class="card auth-card">
@@ -19,6 +20,8 @@ import { PASSWORD_HINT, strongPassword } from './password-rules';
         } @else {
           <h1>Create your account</h1>
           <p class="muted">Start training your brain today — it's free.</p>
+
+          <app-social-login />
 
           <form class="form" [formGroup]="form" (ngSubmit)="submit()">
             @if (error()) {

@@ -2,7 +2,9 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using NeuroPath.Core.Interfaces;
+using Microsoft.Extensions.Options;
 using NeuroPath.Core.Models.DTOs.Auth;
+using NeuroPath.Core.Settings;
 
 namespace NeuroPath.API.Controllers;
 
@@ -10,8 +12,42 @@ namespace NeuroPath.API.Controllers;
 public class AuthController : ApiControllerBase
 {
     private readonly IAuthService _auth;
+    private readonly IExternalIdentityValidator _external;
+    private readonly ExternalAuthSettings _externalSettings;
 
-    public AuthController(IAuthService auth) => _auth = auth;
+    public AuthController(IAuthService auth, IExternalIdentityValidator external, IOptions<ExternalAuthSettings> externalSettings)
+    {
+        _auth = auth;
+        _external = external;
+        _externalSettings = externalSettings.Value;
+    }
+
+    /// <summary>Public ids for the Google and Facebook buttons; a null id means that provider is off.</summary>
+    [HttpGet("external-providers")]
+    [AllowAnonymous]
+    public ActionResult<ExternalProvidersDto> ExternalProviders() => Ok(new ExternalProvidersDto
+    {
+        GoogleClientId = _externalSettings.GoogleEnabled ? _externalSettings.GoogleClientId : null,
+        FacebookAppId = _externalSettings.FacebookEnabled ? _externalSettings.FacebookAppId : null
+    });
+
+    [HttpPost("google")]
+    [AllowAnonymous]
+    [EnableRateLimiting("auth")]
+    public Task<ActionResult<AuthResponseDto>> Google(ExternalLoginDto dto, CancellationToken ct)
+        => ExternalLoginAsync(Core.Models.DTOs.Auth.ExternalProviders.Google, dto, ct);
+
+    [HttpPost("facebook")]
+    [AllowAnonymous]
+    [EnableRateLimiting("auth")]
+    public Task<ActionResult<AuthResponseDto>> Facebook(ExternalLoginDto dto, CancellationToken ct)
+        => ExternalLoginAsync(Core.Models.DTOs.Auth.ExternalProviders.Facebook, dto, ct);
+
+    private async Task<ActionResult<AuthResponseDto>> ExternalLoginAsync(string provider, ExternalLoginDto dto, CancellationToken ct)
+    {
+        var identity = await _external.ValidateAsync(provider, dto.Token, ct);
+        return Ok(await _auth.ExternalLoginAsync(identity, ClientIp));
+    }
 
     [HttpPost("register")]
     [AllowAnonymous]

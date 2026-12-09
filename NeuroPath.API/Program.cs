@@ -108,6 +108,8 @@ builder.Services.AddAuthorization();
 
 builder.Services.Configure<SmtpSettings>(builder.Configuration.GetSection("SmtpSettings"));
 builder.Services.Configure<ClientAppSettings>(builder.Configuration.GetSection("ClientApp"));
+builder.Services.Configure<ExternalAuthSettings>(builder.Configuration.GetSection("ExternalAuth"));
+builder.Services.AddHttpClient<IExternalIdentityValidator, ExternalIdentityValidator>(c => c.Timeout = TimeSpan.FromSeconds(10));
 builder.Services.Configure<CacheSettings>(builder.Configuration.GetSection("CacheSettings"));
 builder.Services.Configure<RateLimitSettings>(builder.Configuration.GetSection("RateLimitSettings"));
 builder.Services.Configure<BackgroundJobSettings>(builder.Configuration.GetSection("BackgroundJobs"));

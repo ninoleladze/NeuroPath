@@ -126,7 +126,24 @@
         </form>
       </section>
 
-      <button type="button" class="btn btn-danger" (click)="auth.logout()">Log out</button>
+      <!-- Delete account -->
+      <section class="card" id="delete">
+        <h2>Delete account</h2>
+        <p class="muted small">Removes your profile, friends, messages and sign-in links, and anonymises your scores. This cannot be undone.</p>
+        <div class="field">
+          <label for="deletePassword">Password</label>
+          <input id="deletePassword" class="input" type="password" autocomplete="current-password" [value]="deletePassword()" (input)="deletePassword.set($any($event.target).value)" />
+          <span class="hint">Signed up with Google or Facebook? Leave this empty.</span>
+        </div>
+        @if (deleteError()) {
+          <div class="alert alert-error" role="alert">{{ deleteError() }}</div>
+        }
+        <button type="button" class="btn btn-danger" (click)="deleteAccount()" [disabled]="deleting()">
+          {{ deleting() ? 'Deleting…' : 'Delete my account' }}
+        </button>
+      </section>
+
+      <button type="button" class="btn" (click)="auth.logout()">Log out</button>
     </div>
   </div>
 </div>

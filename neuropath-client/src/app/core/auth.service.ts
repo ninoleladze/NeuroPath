@@ -38,6 +38,12 @@ export class AuthService {
     this.setSession(response);
   }
 
+  /** Signs in with a Google ID token or a Facebook access token; the API checks it with the provider. */
+  async externalLogin(provider: 'google' | 'facebook', token: string): Promise<void> {
+    const response = await firstValueFrom(this.http.post<AuthResponse>(this.api.url(`/api/auth/${provider}`), { token }));
+    this.setSession(response);
+  }
+
   /** Returns the API's message ("check your email…"). */
   async register(request: RegisterRequest): Promise<string> {
     const response = await firstValueFrom(this.http.post<AuthResponse>(this.api.url('/api/auth/register'), request));

@@ -2,7 +2,33 @@
 
 [![CI](https://github.com/ninoleladze/NeuroPath/actions/workflows/ci.yml/badge.svg)](https://github.com/ninoleladze/NeuroPath/actions/workflows/ci.yml)
 
-NeuroPath is the backend for a brain-training and learning platform. Users work through training plans and cognitive exercises, take quizzes and courses, learn about brain regions and neurotransmitters, track their mood and progress, earn achievements and certificates, and compete on leaderboards and in weekly challenges.
+NeuroPath is a full-stack brain-training and learning platform: an ASP.NET Core 10 Web API with an Angular 22 front end. Users work through training plans and cognitive exercises, take quizzes and courses, learn about brain regions and neurotransmitters, track their mood and progress, earn achievements and certificates, and compete on leaderboards and in weekly challenges.
+
+## Live demo
+
+| | URL |
+|---|---|
+| **Web app** (Angular) | <https://neuropath-2xn0.onrender.com> |
+| **API docs** (Swagger) | <https://neuropath-api-hx2i.onrender.com/swagger> |
+| Health check | <https://neuropath-api-hx2i.onrender.com/health/ready> |
+
+> Hosted on Render's free plan: the API sleeps after 15 minutes without traffic, so the first request can take ~50 seconds. Sign up with a real e-mail address — accounts are verified by e-mail.
+
+| Landing (dark theme) | Brain areas | Exercise (light theme) |
+|---|---|---|
+| ![Landing page](docs/screenshots/landing.jpg) | ![Brain areas](docs/screenshots/brain-areas.jpg) | ![Exercise detail](docs/screenshots/exercise-light.jpg) |
+
+## Architecture
+
+```
+Angular 22 SPA (Render Static Site)
+        │  HTTPS + JWT (access token in memory, rotating refresh token)
+        ▼
+ASP.NET Core 10 Web API (Docker on Render, Frankfurt)
+        │  EF Core 10 / Npgsql            │  MailKit (SMTP, port 2525)
+        ▼                                 ▼
+PostgreSQL (Neon, Frankfurt)           Brevo (transactional e-mail)
+```
 
 ## Features
 
@@ -19,11 +45,21 @@ The full endpoint list with access rules is in [docs/API.md](docs/API.md).
 
 ## Tech stack
 
+**Backend**
 - .NET 10, ASP.NET Core Web API
 - ASP.NET Core Identity with JWT access tokens and rotating refresh tokens
-- EF Core 10 with SQL Server
-- FluentValidation, MailKit, Serilog, Swagger
+- EF Core 10 with PostgreSQL (Npgsql)
+- FluentValidation, MailKit, Serilog, Swagger, rate limiting, health checks, background jobs
 - xUnit, `WebApplicationFactory` and SQLite for tests
+
+**Front end** ([neuropath-client](neuropath-client/README.md))
+- Angular 22: standalone components, signals, `httpResource`, lazy-loaded routes
+- Functional HTTP interceptor: bearer token, 401 → refresh → retry
+- Reactive forms, responsive SCSS design system with light/dark theme
+
+**Infrastructure**
+- Docker, Render (Web Service + Static Site), Neon PostgreSQL, Brevo SMTP
+- GitHub Actions: build and test the API, build the Docker image, build the Angular app
 
 ## Project structure
 
@@ -32,18 +68,20 @@ NeuroPath.API/     Program.cs, controllers, middleware, health checks, backgroun
 NeuroPath.Core/    Domain models, DTOs, interfaces, services, validators, settings
 NeuroPath.Data/    DbContext, entity configurations, migrations, seed data
 NeuroPath.Tests/   Unit, HTTP, authorization-matrix and concurrency tests
-docs/              API reference
+neuropath-client/  Angular front end (core / layout / shared / features)
+docs/              API reference, deployment guide, screenshots
 ```
 
 Dependencies flow `API → Core`, `API → Data` and `Data → Core`. Core depends only on the `INeuroPathDbContext` abstraction.
 
 ## Running locally
 
-Prerequisites: the .NET 10 SDK and SQL Server (LocalDB is fine on Windows).
+Prerequisites: the .NET 10 SDK, a PostgreSQL database (local or a free [Neon](https://neon.tech) project) and Node.js 22+ for the front end.
 
 1. Set the required secrets. They are intentionally empty in `appsettings.json`:
 
    ```bash
+   dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Host=localhost;Database=neuropath;Username=postgres;Password=<password>" --project NeuroPath.API
    dotnet user-secrets set "JwtSettings:SecretKey" "<random value, at least 32 characters>" --project NeuroPath.API
    dotnet user-secrets set "Seed:AdminPassword" "<strong password>" --project NeuroPath.API
    dotnet user-secrets set "SmtpSettings:Username" "<smtp user>" --project NeuroPath.API
@@ -66,9 +104,19 @@ Prerequisites: the .NET 10 SDK and SQL Server (LocalDB is fine on Windows).
    dotnet ef database update --project NeuroPath.Data --startup-project NeuroPath.API
    ```
 
+4. Run the front end (expects the API on `https://localhost:7054`, see `neuropath-client/src/environments`):
+
+   ```bash
+   cd neuropath-client
+   npm install
+   npm start
+   ```
+
+   Open <http://localhost:4200>.
+
 ## Running with Docker
 
-The compose file starts SQL Server and the API, applies migrations and seeds the admin account.
+The compose file starts PostgreSQL and the API, applies migrations and seeds the admin account.
 
 ```bash
 cp .env.example .env
@@ -79,7 +127,7 @@ Fill in `.env` first:
 
 | Variable | Required | Notes |
 |---|---|---|
-| `MSSQL_SA_PASSWORD` | yes | At least 8 characters with upper case, lower case, a digit and a symbol. Do not use `;`, because the value goes into the connection string |
+| `POSTGRES_PASSWORD` | yes | Password for the database user. Do not use `;`, because the value goes into the connection string |
 | `JWT_SECRET_KEY` | yes | At least 32 random characters |
 | `ADMIN_PASSWORD` | yes | Password for the seeded admin account |
 | `ADMIN_EMAIL` | no | Defaults to `admin@neuropath.com` |
@@ -88,13 +136,17 @@ Fill in `.env` first:
 | `SMTP_USERNAME`, `SMTP_PASSWORD` | no | Needed only when real e-mails are sent |
 | `SMTP_LOG_ONLY` | no | Defaults to `true`, which logs e-mails instead of sending them |
 
-The API listens on `http://localhost:8080`. The database, uploads, logs and data-protection keys are kept in named volumes. Behind a reverse proxy, add the proxy addresses to `ForwardedHeaders:KnownProxies` or `ForwardedHeaders:KnownNetworks` so client IPs and HTTPS are detected correctly.
+The API listens on `http://localhost:8080`. The database, uploads, logs and data-protection keys are kept in named volumes. Behind a reverse proxy, add the proxy addresses to `ForwardedHeaders:KnownProxies` or `ForwardedHeaders:KnownNetworks` so client IPs and HTTPS are detected correctly. On a PaaS whose proxy IPs change (such as Render), set `ForwardedHeaders:TrustAllProxies` to `true` instead.
+
+## Deployment
+
+The live demo runs on Render's free plan — the API as a Docker web service, the Angular app as a static site — with Neon PostgreSQL and Brevo SMTP. Step-by-step instructions and the full list of environment variables are in [docs/DEPLOY-RENDER.md](docs/DEPLOY-RENDER.md).
 
 ## Configuration
 
 | Section | Purpose |
 |---|---|
-| `ConnectionStrings:DefaultConnection` | SQL Server connection |
+| `ConnectionStrings:DefaultConnection` | PostgreSQL connection |
 | `JwtSettings` | Signing key, issuer, audience and token lifetimes |
 | `Seed` | Admin account and whether to apply migrations outside Development |
 | `ClientApp` | Front-end URL and allowed CORS origins |
@@ -103,7 +155,8 @@ The API listens on `http://localhost:8080`. The database, uploads, logs and data
 | `RateLimitSettings` | Global, auth and upload rate limits |
 | `Gamification` | Daily point cap, scored repeats per exercise and minimum exercise duration |
 | `BackgroundJobs` | Maintenance interval, snapshots, token retention and streak reset |
-| `ForwardedHeaders` | Trusted proxies and networks |
+| `ForwardedHeaders` | Trusted proxies and networks, or `TrustAllProxies` behind a PaaS load balancer |
+| `Swagger:Enabled` | Serve Swagger outside Development |
 | `CacheSettings` | Cache lifetimes for reference data |
 
 Any value can be overridden with an environment variable that uses `__` as the separator, for example `JwtSettings__SecretKey`.
@@ -129,8 +182,8 @@ Any value can be overridden with an environment variable that uses `__` as the s
 dotnet test
 ```
 
-Tests run against SQLite and need no SQL Server. They cover services, validation, the HTTP pipeline, an authorization matrix over every endpoint, and concurrent requests such as parallel token refreshes, quiz submissions and achievement checks. Stop a running API before testing, because it locks the build output.
+Tests run against SQLite and need no database server. They cover services, validation, the HTTP pipeline, an authorization matrix over every endpoint, and concurrent requests such as parallel token refreshes, quiz submissions and achievement checks. Stop a running API before testing, because it locks the build output.
 
 ## Continuous integration
 
-GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) restores, builds and tests the solution on every push and pull request to `main`, uploads the test results, and builds the Docker image.
+GitHub Actions ([.github/workflows/ci.yml](.github/workflows/ci.yml)) restores, builds and tests the solution on every push and pull request to `main`, uploads the test results, builds the Docker image, and builds the Angular client. Render redeploys both services automatically on every push to `main`.

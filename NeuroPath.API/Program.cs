@@ -26,6 +26,8 @@ using NeuroPath.Data.Context;
 using NeuroPath.Data.Seed;
 using Serilog;
 
+AppContext.SetSwitch("Npgsql.EnableLegacyTimestampBehavior", true);
+
 var builder = WebApplication.CreateBuilder(args);
 builder.WebHost.ConfigureKestrel(options => options.AddServerHeader = false);
 
@@ -36,7 +38,7 @@ builder.Host.UseSerilog((context, logger) => logger
     .WriteTo.File("logs/neuropath-.txt", rollingInterval: RollingInterval.Day, retainedFileCountLimit: 30));
 
 builder.Services.AddDbContext<NeuroPathDbContext>(options =>
-    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
+options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
 builder.Services.AddScoped<INeuroPathDbContext>(sp => sp.GetRequiredService<NeuroPathDbContext>());
 
 builder.Services.AddIdentity<User, Role>(options =>
@@ -224,7 +226,7 @@ app.UseMiddleware<SecurityHeadersMiddleware>(new PathString(app.Configuration["F
 app.UseSerilogRequestLogging();
 app.UseMiddleware<ExceptionHandlingMiddleware>();
 
-if (app.Environment.IsDevelopment())
+if (app.Environment.IsDevelopment() || app.Configuration.GetValue<bool>("Swagger:Enabled"))
 {
     app.UseSwagger();
     app.UseSwaggerUI(options =>
@@ -233,7 +235,8 @@ if (app.Environment.IsDevelopment())
         options.RoutePrefix = "swagger";
     });
 }
-else
+
+if (!app.Environment.IsDevelopment())
 {
     app.UseHsts();
 }

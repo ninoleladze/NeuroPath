@@ -67,7 +67,7 @@ No code changes are needed — `EmailService` uses MailKit with STARTTLS on what
 
 ## 5. Front end (Render Static Site)
 
-1. Make sure `neuropath-client/src/environments/environment.ts` has the API URL (`https://<service>.onrender.com`), commit and push.
+1. Make sure `neuropath-client/src/environments/environment.ts` has the API URL (`https://neuropath-api-hx2i.onrender.com` — Render may add a suffix to the name), commit and push.
 2. **New +** → **Static Site** → same repo.
    | Field | Value |
    |---|---|

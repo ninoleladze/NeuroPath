@@ -1,0 +1,105 @@
+<div class="container page narrow">
+  <a routerLink="/quizzes" class="small">← All quizzes</a>
+
+  @if (quiz.isLoading()) {
+    <div class="skeleton" style="margin-top: 16px; min-height: 260px"></div>
+  } @else if (quiz.error()) {
+    <app-api-error [error]="quiz.error()" (retry)="quiz.reload()" />
+  } @else if (quiz.hasValue()) {
+    @let q = quiz.value();
+
+    @if (error()) {
+      <div class="alert alert-error" style="margin-top: 16px">{{ error() }}</div>
+    }
+
+    @if (result(); as r) {
+      <!-- Result -->
+      <section class="card result" [class.passed]="r.isPassed">
+        <div class="score">{{ r.scorePercent | number: '1.0-0' }}%</div>
+        <h2>{{ r.isPassed ? 'Passed! 🎉' : 'Not quite — try again' }}</h2>
+        <p class="muted">{{ r.score }} / {{ r.maxScore }} points · attempt #{{ r.attemptNumber }} · +{{ r.pointsAwarded }} points awarded</p>
+        <div class="row" style="justify-content: center">
+          <button type="button" class="btn" (click)="start()">Retry</button>
+          <a routerLink="/dashboard" class="btn btn-primary">Dashboard</a>
+        </div>
+      </section>
+
+      <h3 style="margin-top: 28px">Review</h3>
+      <div class="stack">
+        @for (question of questions(); track question.id; let i = $index) {
+          @let res = resultFor(question.id);
+          <div class="card review" [class.correct]="res?.isCorrect" [class.wrong]="res && !res.isCorrect">
+            <strong>{{ i + 1 }}. {{ question.questionText }}</strong>
+            <p class="small">
+              Your answer:
+              {{ answerText(question, res?.selectedAnswerId) }}
+              · {{ res?.isCorrect ? '✓ correct' : '✗ incorrect' }}
+            </p>
+            @if (res?.explanation) {
+              <p class="small muted">{{ res?.explanation }}</p>
+            }
+          </div>
+        }
+      </div>
+    } @else if (!attempt()) {
+      <!-- Intro -->
+      <section class="card intro">
+        <h1>{{ q.title }}</h1>
+        <p class="muted">{{ q.description }}</p>
+        <div class="row">
+          <span class="badge">{{ questions().length }} questions</span>
+          @if (q.timeLimitMinutes) { <span class="badge">⏱ {{ q.timeLimitMinutes }} min limit</span> }
+          <span class="badge">Pass at {{ q.passingScorePercent }}%</span>
+          <span class="badge badge-primary">{{ q.totalPoints }} pts</span>
+        </div>
+        <button type="button" class="btn btn-primary btn-lg" [disabled]="busy() || !questions().length" (click)="start()">
+          {{ busy() ? 'Starting…' : 'Start quiz' }}
+        </button>
+      </section>
+    } @else if (current(); as question) {
+      <!-- Question -->
+      <section class="card play">
+        <div class="row">
+          <span class="muted small">Question {{ index() + 1 }} of {{ questions().length }}</span>
+          <span class="spacer"></span>
+          @if (timeLeft()) {
+            <span class="badge" [class.badge-danger]="(remaining() ?? 999) < 30">⏱ {{ timeLeft() }}</span>
+          }
+        </div>
+        <div class="progress"><span [style.width.%]="((index() + 1) / questions().length) * 100"></span></div>
+
+        <h2>{{ question.questionText }}</h2>
+        @if (api.asset(question.imageUrl); as img) {
+          <img [src]="img" alt="" class="q-img" />
+        }
+
+        <div class="answers" role="radiogroup">
+          @for (a of question.answers; track a.id) {
+            <button
+              type="button"
+              role="radio"
+              class="answer"
+              [class.selected]="answers()[question.id] === a.id"
+              [attr.aria-checked]="answers()[question.id] === a.id"
+              (click)="choose(question.id, a.id)"
+            >
+              {{ a.answerText }}
+            </button>
+          }
+        </div>
+
+        <div class="row">
+          <button type="button" class="btn btn-ghost" [disabled]="index() === 0" (click)="index.set(index() - 1)">← Back</button>
+          <span class="spacer"></span>
+          @if (index() < questions().length - 1) {
+            <button type="button" class="btn" (click)="index.set(index() + 1)">Next →</button>
+          } @else {
+            <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="submit()">
+              {{ busy() ? 'Submitting…' : 'Submit (' + answeredCount() + '/' + questions().length + ' answered)' }}
+            </button>
+          }
+        </div>
+      </section>
+    }
+  }
+</div>

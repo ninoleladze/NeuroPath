@@ -1,0 +1,152 @@
+<div class="container page">
+  <div class="page-header">
+    <div>
+      <h1>{{ greeting }}, {{ auth.user()?.userName }} 👋</h1>
+      <p>Here's how your brain training is going.</p>
+    </div>
+    <a routerLink="/exercises" class="btn btn-primary">Start an exercise</a>
+  </div>
+
+  <!-- Stats -->
+  @if (summary.error()) {
+    <app-api-error [error]="summary.error()" (retry)="summary.reload()" />
+  }
+  <div class="stats">
+    <div class="card stat streak-card">
+      <span class="label">Current streak</span>
+      <span class="value">🔥 {{ currentStreak() }} <small>days</small></span>
+      @if (streak.hasValue()) {
+        <span class="muted small">Longest: {{ streak.value().longestStreak }} · {{ streak.value().totalActiveDays }} active days</span>
+      } @else {
+        <span class="muted small">Complete an exercise to start your streak.</span>
+      }
+    </div>
+    <div class="card stat">
+      <span class="label">Total points</span>
+      <span class="value">{{ (summary.value()?.totalPoints ?? 0) | number }}</span>
+      @if (me.hasValue()) {
+        <span class="muted small">Balance: {{ me.value().currentBalance | number }} coins</span>
+      }
+    </div>
+    <div class="card stat">
+      <span class="label">Exercises · Quizzes · Lessons</span>
+      <span class="value">
+        {{ summary.value()?.exercisesCompleted ?? 0 }} · {{ summary.value()?.quizzesCompleted ?? 0 }} ·
+        {{ summary.value()?.courseLessonsCompleted ?? 0 }}
+      </span>
+      <span class="muted small">{{ summary.value()?.totalTrainingMinutes ?? 0 }} minutes trained</span>
+    </div>
+    <div class="card stat">
+      <span class="label">Average accuracy</span>
+      <span class="value">{{ (summary.value()?.averageAccuracy ?? 0) | number: '1.0-0' }}%</span>
+      <div class="progress"><span [style.width.%]="summary.value()?.averageAccuracy ?? 0"></span></div>
+    </div>
+  </div>
+
+  <!-- Open session -->
+  @if (openSession(); as session) {
+    <div class="card session row">
+      <div>
+        <strong>Today's session is in progress</strong>
+        <div class="muted small">{{ session.totalExercises }} exercises · {{ session.totalPoints }} points so far</div>
+      </div>
+      <span class="spacer"></span>
+      <a routerLink="/exercises" class="btn btn-sm">Add exercise</a>
+      <button type="button" class="btn btn-sm btn-primary" [disabled]="finishing()" (click)="finishSession(session)">
+        {{ finishing() ? 'Finishing…' : 'Finish session' }}
+      </button>
+    </div>
+    @if (sessionError()) {
+      <div class="alert alert-error">{{ sessionError() }}</div>
+    }
+  }
+
+  <div class="grid-2 main">
+    <!-- Brain areas -->
+    <section class="card">
+      <div class="row head">
+        <h3>Brain areas</h3>
+        <span class="spacer"></span>
+        @if (summary.value()?.topBrainArea) {
+          <span class="badge badge-success">Strongest: {{ summary.value()?.topBrainArea }}</span>
+        }
+      </div>
+      @if (areas.isLoading()) {
+        <div class="skeleton"></div>
+      } @else if (areas.hasValue() && areas.value().length) {
+        <div class="stack">
+          @for (a of areas.value(); track a.brainAreaId) {
+            <div class="area-row">
+              <div class="row">
+                <span class="dot" [style.background]="a.color || 'var(--primary)'"></span>
+                <strong>{{ a.brainAreaName }}</strong>
+                <span class="spacer"></span>
+                <span class="muted small">Lv {{ a.currentLevel }} · {{ a.experiencePoints }} XP</span>
+              </div>
+              <div class="progress"><span [style.width.%]="(a.experiencePoints / maxXp()) * 100"></span></div>
+            </div>
+          }
+        </div>
+      } @else {
+        <p class="empty">No training data yet. Complete an exercise to see your brain map.</p>
+      }
+    </section>
+
+    <div class="stack">
+      <!-- Daily tip -->
+      @if (tip.hasValue()) {
+        <section class="card tip">
+          <span class="badge badge-primary">💡 Daily tip · {{ tip.value().category }}</span>
+          <h3>{{ tip.value().title }}</h3>
+          <p>{{ tip.value().content }}</p>
+        </section>
+      }
+
+      <!-- Courses -->
+      <section class="card">
+        <div class="row head">
+          <h3>My courses</h3>
+          <span class="spacer"></span>
+          <a routerLink="/courses" class="small">Browse →</a>
+        </div>
+        @if (courses.hasValue() && courses.value().length) {
+          <div class="stack">
+            @for (c of courses.value(); track c.id) {
+              <a class="course-row" [routerLink]="['/courses', c.courseModuleId]">
+                <div class="row">
+                  <strong>{{ c.courseTitle }}</strong>
+                  <span class="spacer"></span>
+                  @if (c.completedAt) {
+                    <span class="badge badge-success">Completed</span>
+                  } @else {
+                    <span class="muted small">{{ c.completedLessons }}/{{ c.totalLessons }}</span>
+                  }
+                </div>
+                <div class="progress"><span [style.width.%]="c.progressPercent"></span></div>
+              </a>
+            }
+          </div>
+        } @else {
+          <p class="muted small">You haven't enrolled in a course yet.</p>
+        }
+      </section>
+
+      <!-- Achievements -->
+      <section class="card">
+        <h3 class="head">Recent achievements</h3>
+        @if (achievements.hasValue() && achievements.value().length) {
+          <div class="achievements">
+            @for (a of achievements.value().slice(0, 6); track a.achievementId) {
+              <div class="achievement" [title]="'Earned ' + (a.earnedAt | date)">
+                <span class="medal" [attr.data-tier]="a.tier">🏅</span>
+                <span class="small">{{ a.achievementName }}</span>
+              </div>
+            }
+          </div>
+        } @else {
+          <p class="muted small">Keep training to unlock your first achievement.</p>
+        }
+      </section>
+    </div>
+  </div>
+</div>

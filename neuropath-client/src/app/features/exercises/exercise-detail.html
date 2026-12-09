@@ -1,0 +1,91 @@
+<div class="container page">
+  <a routerLink="/exercises" class="small">← All exercises</a>
+
+  @if (exercise.isLoading()) {
+    <div class="skeleton" style="margin-top: 16px; min-height: 280px"></div>
+  } @else if (exercise.error()) {
+    <app-api-error [error]="exercise.error()" (retry)="exercise.reload()" />
+  } @else if (exercise.hasValue()) {
+    @let ex = exercise.value();
+    <div class="layout">
+      <article class="card main">
+        <div class="row">
+          <span class="badge badge-primary">{{ ex.categoryName }}</span>
+          <span class="badge">{{ ex.difficultyName }}</span>
+          @if (ex.isPremium) { <span class="badge badge-warning">Premium</span> }
+        </div>
+        <h1>{{ ex.title }}</h1>
+        <p class="muted">{{ ex.description }}</p>
+
+        <h3>How to do it</h3>
+        <p class="pre-line">{{ ex.instructions }}</p>
+
+        @if (ex.brainAreas.length) {
+          <h3>Trains</h3>
+          <div class="row">
+            @for (b of ex.brainAreas; track b.brainAreaId) {
+              <a class="badge" [class.badge-primary]="b.isPrimary" [routerLink]="['/brain-areas', b.brainAreaId]">
+                {{ b.brainAreaName }} · impact {{ b.impactLevel }}
+              </a>
+            }
+          </div>
+        }
+      </article>
+
+      <aside class="card panel">
+        <div class="meta">
+          <div class="stat"><span class="label">Duration</span><span class="value">{{ ex.durationMinutes }}m</span></div>
+          <div class="stat"><span class="label">Points</span><span class="value">{{ ex.points }}</span></div>
+          <div class="stat"><span class="label">Rating</span><span class="value">{{ ex.averageRating | number: '1.1-1' }}</span></div>
+        </div>
+
+        @if (!auth.isLoggedIn()) {
+          <p class="muted small">Log in to track your time, earn points and keep your streak.</p>
+          <a routerLink="/login" [queryParams]="{ returnUrl: '/exercises/' + ex.id }" class="btn btn-primary btn-block">Log in to start</a>
+        } @else {
+          @switch (phase()) {
+            @case ('idle') {
+              <p class="muted small">Read the instructions, then start the timer and do the exercise.</p>
+              <button type="button" class="btn btn-primary btn-block btn-lg" (click)="start()">▶ Start exercise</button>
+            }
+            @case ('running') {
+              <div class="clock">{{ clock() }}</div>
+              @for (h of visibleHints(); track h.id) {
+                <div class="alert small">💡 {{ h.hintText }}</div>
+              }
+              @if (hintsShown() < ex.hints.length) {
+                <button type="button" class="btn btn-sm btn-ghost btn-block" (click)="showHint()">Show a hint ({{ ex.hints.length - hintsShown() }} left)</button>
+              }
+              <button type="button" class="btn btn-primary btn-block btn-lg" (click)="finish()">■ I'm done</button>
+            }
+            @case ('review') {
+              <div class="clock small-clock">Time: {{ clock() }}</div>
+              <div class="field">
+                <label for="accuracy">How accurate were you? <strong>{{ accuracy() }}%</strong></label>
+                <input id="accuracy" type="range" min="0" max="100" step="5" [value]="accuracy()" (input)="accuracy.set(+$any($event.target).value)" />
+              </div>
+              @if (error()) {
+                <div class="alert alert-error">{{ error() }}</div>
+              }
+              <button type="button" class="btn btn-primary btn-block" [disabled]="saving()" (click)="submit(ex)">
+                {{ saving() ? 'Saving…' : 'Save result' }}
+              </button>
+              <button type="button" class="btn btn-ghost btn-block" (click)="phase.set('idle')">Cancel</button>
+            }
+            @case ('done') {
+              @if (result(); as r) {
+                <div class="done">
+                  <div class="big">+{{ r.pointsAwarded }}</div>
+                  <div class="muted">points earned</div>
+                  <p class="small muted">Today's session: {{ r.sessionTotalExercises }} exercises · {{ r.sessionTotalPoints }} points</p>
+                </div>
+              }
+              <a routerLink="/dashboard" class="btn btn-primary btn-block">Back to dashboard</a>
+              <button type="button" class="btn btn-ghost btn-block" (click)="start()">Do it again</button>
+            }
+          }
+        }
+      </aside>
+    </div>
+  }
+</div>

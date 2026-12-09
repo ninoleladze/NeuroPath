@@ -1,0 +1,74 @@
+<div class="container page">
+  <a routerLink="/courses" class="small">← All courses</a>
+
+  @if (course.isLoading()) {
+    <div class="skeleton" style="margin-top: 16px; min-height: 300px"></div>
+  } @else if (course.error()) {
+    <app-api-error [error]="course.error()" (retry)="course.reload()" />
+  } @else if (course.hasValue()) {
+    @let c = course.value();
+    <header class="card hero">
+      <div class="hero-text">
+        <h1>{{ c.title }}</h1>
+        <p class="muted">{{ c.description || c.shortDescription }}</p>
+        <div class="row">
+          <span class="badge">{{ lessons().length }} lessons</span>
+          <span class="badge">{{ c.durationWeeks }} weeks</span>
+          <span class="badge badge-primary">{{ c.totalPoints }} pts</span>
+        </div>
+      </div>
+      <div class="hero-action">
+        @if (!auth.isLoggedIn()) {
+          <a routerLink="/login" [queryParams]="{ returnUrl: '/courses/' + c.id }" class="btn btn-primary">Log in to enroll</a>
+        } @else if (progress(); as p) {
+          <div class="stack">
+            <strong>{{ p.completedAt ? 'Course completed 🎉' : p.completedLessons + ' of ' + p.totalLessons + ' lessons done' }}</strong>
+            <div class="progress"><span [style.width.%]="p.progressPercent"></span></div>
+            <span class="muted small">{{ p.earnedPoints }} points earned</span>
+          </div>
+        } @else {
+          <button type="button" class="btn btn-primary btn-lg" [disabled]="busy()" (click)="enroll()">Enroll for free</button>
+        }
+      </div>
+    </header>
+
+    @if (error()) {
+      <div class="alert alert-error" style="margin-top: 16px">{{ error() }}</div>
+    }
+
+    <div class="layout">
+      <nav class="card lessons" aria-label="Lessons">
+        @for (l of lessons(); track l.id; let i = $index) {
+          <button type="button" class="lesson" [class.active]="selected()?.id === l.id" (click)="selected.set(l)">
+            <span class="num" [class.done]="isDone(l)">{{ isDone(l) ? '✓' : i + 1 }}</span>
+            <span class="lesson-title">{{ l.title }}</span>
+            <span class="muted small">{{ l.durationMinutes }}m</span>
+          </button>
+        } @empty {
+          <p class="muted small">No lessons yet.</p>
+        }
+      </nav>
+
+      @if (selected(); as l) {
+        <article class="card content">
+          <span class="muted small">Lesson {{ lessons().indexOf(l) + 1 }} · {{ l.durationMinutes }} min · {{ l.points }} pts</span>
+          <h2>{{ l.title }}</h2>
+          @if (l.videoUrl) {
+            <a [href]="l.videoUrl" target="_blank" rel="noopener" class="btn btn-sm">▶ Watch video</a>
+          }
+          <div class="body pre-line">{{ l.content }}</div>
+
+          @if (progress() && !isDone(l)) {
+            <button type="button" class="btn btn-primary" [disabled]="busy()" (click)="complete(l)">
+              {{ busy() ? 'Saving…' : 'Mark as complete' }}
+            </button>
+          } @else if (isDone(l)) {
+            <span class="badge badge-success">✓ Completed</span>
+          } @else if (auth.isLoggedIn()) {
+            <p class="muted small">Enroll to track your progress through the lessons.</p>
+          }
+        </article>
+      }
+    </div>
+  }
+</div>

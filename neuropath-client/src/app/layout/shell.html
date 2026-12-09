@@ -1,0 +1,73 @@
+<header class="topbar">
+  <nav class="container nav" aria-label="Main">
+    <a routerLink="/" class="brand" aria-label="NeuroPath home">
+      <img src="favicon.svg" alt="" width="30" height="30" />
+      <span>Neuro<strong class="gradient-text">Path</strong></span>
+    </a>
+
+    <div class="links" [class.open]="menuOpen()">
+      @if (auth.isLoggedIn()) {
+        <a routerLink="/dashboard" routerLinkActive="active">Dashboard</a>
+      }
+      @for (link of links; track link.path) {
+        <a [routerLink]="link.path" routerLinkActive="active">{{ link.label }}</a>
+      }
+      <div class="mobile-actions">
+        @if (auth.isLoggedIn()) {
+          <a routerLink="/profile" class="btn btn-sm">Profile</a>
+          <button type="button" class="btn btn-sm btn-ghost" (click)="auth.logout()">Log out</button>
+        } @else {
+          <a routerLink="/login" class="btn btn-sm">Log in</a>
+          <a routerLink="/register" class="btn btn-sm btn-primary">Get started</a>
+        }
+      </div>
+    </div>
+
+    <div class="actions">
+      <button
+        type="button"
+        class="icon-btn"
+        (click)="theme.toggle()"
+        [attr.aria-label]="theme.theme() === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'"
+      >
+        @if (theme.theme() === 'dark') {
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="4.5" fill="currentColor"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        } @else {
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" fill="currentColor"/></svg>
+        }
+      </button>
+
+      <div class="desktop-actions">
+        @if (auth.user(); as user) {
+          <a routerLink="/profile" class="avatar" [title]="user.userName">{{ initial() }}</a>
+          <button type="button" class="btn btn-sm btn-ghost" (click)="auth.logout()">Log out</button>
+        } @else {
+          <a routerLink="/login" class="btn btn-sm btn-ghost">Log in</a>
+          <a routerLink="/register" class="btn btn-sm btn-primary">Get started</a>
+        }
+      </div>
+
+      <button
+        type="button"
+        class="icon-btn burger"
+        (click)="menuOpen.set(!menuOpen())"
+        [attr.aria-expanded]="menuOpen()"
+        aria-label="Toggle menu"
+      >
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+  </nav>
+</header>
+
+<main>
+  <router-outlet />
+</main>
+
+<footer class="footer">
+  <div class="container row">
+    <span class="muted small">© {{ year }} NeuroPath · Built with ASP.NET Core 10 &amp; Angular</span>
+    <span class="spacer"></span>
+    <a class="small" href="https://github.com/ninoleladze/NeuroPath" target="_blank" rel="noopener">GitHub</a>
+  </div>
+</footer>

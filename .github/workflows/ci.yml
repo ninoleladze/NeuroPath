@@ -54,3 +54,24 @@ jobs:
 
       - name: Build image
         run: docker build --tag neuropath-api:ci .
+
+  client:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: neuropath-client
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: neuropath-client/.node-version
+          cache: npm
+          cache-dependency-path: neuropath-client/package-lock.json
+
+      - name: Install
+        run: npm ci
+
+      - name: Build
+        run: npm run build

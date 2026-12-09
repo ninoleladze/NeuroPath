@@ -1,0 +1,309 @@
+// TypeScript mirrors of the NeuroPath.API DTOs (NeuroPath.Core/Models/DTOs).
+
+// ---- Auth ----
+export interface AuthResponse {
+  accessToken: string | null;
+  refreshToken: string | null;
+  accessTokenExpiresAt: string | null;
+  userId: string | null;
+  userName: string | null;
+  email: string | null;
+  roles: string[];
+  avatarUrl: string | null;
+  message: string | null;
+}
+
+export interface LoginRequest {
+  email: string;
+  password: string;
+}
+
+export interface RegisterRequest {
+  userName: string;
+  email: string;
+  password: string;
+  firstName: string;
+  lastName: string;
+}
+
+export interface SessionUser {
+  userId: string;
+  userName: string;
+  email: string;
+  roles: string[];
+  avatarUrl: string | null;
+}
+
+// ---- Users ----
+export interface User {
+  id: string;
+  userName: string;
+  email: string;
+  isEmailVerified: boolean;
+  avatarUrl: string | null;
+  totalPoints: number;
+  currentBalance: number;
+  createdAt: string;
+  roles: string[];
+}
+
+export interface UserProfile {
+  firstName: string;
+  lastName: string;
+  bio: string | null;
+  dateOfBirth: string | null;
+  country: string | null;
+  city: string | null;
+  occupation: string | null;
+  cognitiveGoal: string | null;
+  dailyTrainingMinutes: number;
+}
+
+// ---- Brain science ----
+export interface BrainArea {
+  id: number;
+  name: string;
+  description: string;
+  iconUrl: string | null;
+  color: string | null;
+  displayOrder: number;
+}
+
+export interface Neurotransmitter {
+  id: number;
+  name: string;
+  description: string;
+  function: string;
+  chemicalFormula: string | null;
+  boostTips: string | null;
+}
+
+export interface CognitiveSkill {
+  id: number;
+  name: string;
+  description: string;
+  measurementUnit: string | null;
+}
+
+export interface BrainAreaDetail extends BrainArea {
+  scientificDescription: string | null;
+  neurotransmitters: Neurotransmitter[];
+  cognitiveSkills: CognitiveSkill[];
+}
+
+// ---- Exercises ----
+export interface Exercise {
+  id: number;
+  title: string;
+  description: string;
+  durationMinutes: number;
+  points: number;
+  categoryName: string;
+  difficultyName: string;
+  imageUrl: string | null;
+  isPremium: boolean;
+  averageRating: number;
+  totalCompletions: number;
+}
+
+export interface ExerciseHint {
+  id: number;
+  hintText: string;
+  hintOrder: number;
+  pointPenalty: number;
+}
+
+export interface ExerciseDetail extends Exercise {
+  instructions: string;
+  videoUrl: string | null;
+  hints: ExerciseHint[];
+  brainAreas: { brainAreaId: number; brainAreaName: string; impactLevel: number; isPrimary: boolean }[];
+}
+
+export interface DailySession {
+  id: number;
+  sessionDate: string;
+  totalPoints: number;
+  totalExercises: number;
+  status: 'InProgress' | 'Completed' | 'Abandoned';
+}
+
+export interface ExerciseLogRequest {
+  exerciseId: number;
+  score: number;
+  durationSeconds: number;
+  accuracyPercent: number;
+  hintsUsed: number;
+}
+
+export interface ExerciseLogResult {
+  logId: number;
+  pointsAwarded: number;
+  sessionTotalPoints: number;
+  sessionTotalExercises: number;
+}
+
+// ---- Courses ----
+export interface Course {
+  id: number;
+  title: string;
+  shortDescription: string;
+  description: string;
+  imageUrl: string | null;
+  difficultyName: string;
+  durationWeeks: number;
+  totalPoints: number;
+  isFeatured: boolean;
+  lessonCount: number;
+}
+
+export interface Lesson {
+  id: number;
+  title: string;
+  content: string;
+  videoUrl: string | null;
+  durationMinutes: number;
+  orderIndex: number;
+  points: number;
+}
+
+export interface CourseDetail {
+  id: number;
+  title: string;
+  shortDescription: string;
+  description: string;
+  imageUrl: string | null;
+  durationWeeks: number;
+  totalPoints: number;
+  lessons: Lesson[];
+}
+
+export interface CourseProgress {
+  id: number;
+  courseModuleId: number;
+  courseTitle: string;
+  currentLessonId: number | null;
+  completedAt: string | null;
+  completedLessons: number;
+  totalLessons: number;
+  progressPercent: number;
+  earnedPoints: number;
+}
+
+// ---- Quizzes ----
+export interface Quiz {
+  id: number;
+  title: string;
+  description: string;
+  difficultyName: string;
+  timeLimitMinutes: number | null;
+  passingScorePercent: number;
+  totalPoints: number;
+  questionCount: number;
+}
+
+export interface QuizQuestion {
+  id: number;
+  questionText: string;
+  questionType: string;
+  points: number;
+  orderIndex: number;
+  imageUrl: string | null;
+  answers: { id: number; answerText: string; orderIndex: number }[];
+}
+
+export interface QuizDetail {
+  id: number;
+  title: string;
+  description: string;
+  timeLimitMinutes: number | null;
+  passingScorePercent: number;
+  totalPoints: number;
+  questions: QuizQuestion[];
+}
+
+export interface QuizStart {
+  attemptId: number;
+  quizId: number;
+  attemptNumber: number;
+  startedAt: string;
+  expiresAt: string | null;
+}
+
+export interface QuizSubmit {
+  quizId: number;
+  attemptId: number | null;
+  answers: { questionId: number; selectedAnswerId: number | null }[];
+}
+
+export interface QuizResult {
+  id: number;
+  quizId: number;
+  quizTitle: string;
+  score: number;
+  maxScore: number;
+  scorePercent: number;
+  isPassed: boolean;
+  attemptNumber: number;
+  pointsAwarded: number;
+  completedAt: string | null;
+  answerResults: { questionId: number; questionText: string; selectedAnswerId: number | null; isCorrect: boolean; explanation: string | null }[];
+}
+
+// ---- Gamification & progress ----
+export type LeaderboardPeriod = 'weekly' | 'monthly' | 'alltime';
+
+export interface LeaderboardEntry {
+  rank: number;
+  userId: string;
+  userName: string;
+  avatarUrl: string | null;
+  totalPoints: number;
+  exercisesCompleted: number;
+  quizzesCompleted: number;
+}
+
+export interface Streak {
+  currentStreak: number;
+  longestStreak: number;
+  lastActivityDate: string;
+  totalActiveDays: number;
+  streakFreezeCount: number;
+}
+
+export interface ProgressSummary {
+  totalPoints: number;
+  exercisesCompleted: number;
+  quizzesCompleted: number;
+  courseLessonsCompleted: number;
+  streakDays: number;
+  averageAccuracy: number;
+  totalTrainingMinutes: number;
+  topBrainArea: string | null;
+  weakestBrainArea: string | null;
+}
+
+export interface BrainAreaProgress {
+  brainAreaId: number;
+  brainAreaName: string;
+  color: string | null;
+  currentLevel: number;
+  experiencePoints: number;
+  totalExercises: number;
+  averageAccuracy: number;
+}
+
+export interface DailyTip {
+  id: number;
+  title: string;
+  content: string;
+  category: string;
+}
+
+export interface UserAchievement {
+  achievementId: number;
+  achievementName: string;
+  tier: string;
+  iconUrl: string | null;
+  earnedAt: string;
+}

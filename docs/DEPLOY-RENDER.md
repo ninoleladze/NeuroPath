@@ -65,6 +65,23 @@ No code changes are needed — `EmailService` uses MailKit with STARTTLS on what
 - `https://<service>.onrender.com/swagger`
 - `https://<service>.onrender.com/api/brain-areas`
 
+## 5. Front end (Render Static Site)
+
+1. Make sure `neuropath-client/src/environments/environment.ts` has the API URL (`https://<service>.onrender.com`), commit and push.
+2. **New +** → **Static Site** → same repo.
+   | Field | Value |
+   |---|---|
+   | Name | `neuropath` (becomes `https://neuropath.onrender.com`) |
+   | Branch | `main` |
+   | Root Directory | `neuropath-client` |
+   | Build Command | `npm ci && npm run build` |
+   | Publish Directory | `dist/neuropath-client/browser` |
+3. **Redirects/Rewrites** → add rule: Source `/*`, Destination `/index.html`, Action **Rewrite** (needed for Angular routes like `/dashboard` on refresh).
+4. After the first deploy, on the **API** service set
+   `ClientApp__BaseUrl` and `ClientApp__AllowedOrigins__0` to the static site URL (no trailing slash) and save — the API redeploys.
+
+Static sites never sleep; only the API has cold starts.
+
 ## Production notes
 
 - **Cold starts:** free instances sleep after ~15 min without traffic; the first request then takes ~30–60 s.

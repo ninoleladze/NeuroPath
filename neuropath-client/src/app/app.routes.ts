@@ -1,0 +1,37 @@
+import { Routes } from '@angular/router';
+import { authGuard, guestGuard } from './core/guards';
+import { Shell } from './layout/shell';
+
+export const routes: Routes = [
+  {
+    path: '',
+    component: Shell,
+    children: [
+      { path: '', title: 'NeuroPath — Train your brain', loadComponent: () => import('./features/landing/landing').then((m) => m.Landing) },
+
+      // Auth (paths under /auth match the links the API puts in e-mails)
+      { path: 'login', title: 'Log in · NeuroPath', canActivate: [guestGuard], loadComponent: () => import('./features/auth/login').then((m) => m.Login) },
+      { path: 'register', title: 'Sign up · NeuroPath', canActivate: [guestGuard], loadComponent: () => import('./features/auth/register').then((m) => m.Register) },
+      { path: 'forgot-password', title: 'Forgot password · NeuroPath', loadComponent: () => import('./features/auth/forgot-password').then((m) => m.ForgotPassword) },
+      { path: 'auth/verify-email', title: 'Verify e-mail · NeuroPath', loadComponent: () => import('./features/auth/verify-email').then((m) => m.VerifyEmail) },
+      { path: 'auth/reset-password', title: 'Reset password · NeuroPath', loadComponent: () => import('./features/auth/reset-password').then((m) => m.ResetPassword) },
+
+      // Public catalogue
+      { path: 'brain-areas', title: 'Brain areas · NeuroPath', loadComponent: () => import('./features/brain-areas/brain-area-list').then((m) => m.BrainAreaList) },
+      { path: 'brain-areas/:id', title: 'Brain area · NeuroPath', loadComponent: () => import('./features/brain-areas/brain-area-detail').then((m) => m.BrainAreaDetailPage) },
+      { path: 'exercises', title: 'Exercises · NeuroPath', loadComponent: () => import('./features/exercises/exercise-list').then((m) => m.ExerciseList) },
+      { path: 'exercises/:id', title: 'Exercise · NeuroPath', loadComponent: () => import('./features/exercises/exercise-detail').then((m) => m.ExerciseDetailPage) },
+      { path: 'courses', title: 'Courses · NeuroPath', loadComponent: () => import('./features/courses/course-list').then((m) => m.CourseList) },
+      { path: 'courses/:id', title: 'Course · NeuroPath', loadComponent: () => import('./features/courses/course-detail').then((m) => m.CourseDetailPage) },
+      { path: 'quizzes', title: 'Quizzes · NeuroPath', loadComponent: () => import('./features/quizzes/quiz-list').then((m) => m.QuizList) },
+      { path: 'leaderboard', title: 'Leaderboard · NeuroPath', loadComponent: () => import('./features/leaderboard/leaderboard').then((m) => m.Leaderboard) },
+
+      // Signed-in area
+      { path: 'dashboard', title: 'Dashboard · NeuroPath', canActivate: [authGuard], loadComponent: () => import('./features/dashboard/dashboard').then((m) => m.Dashboard) },
+      { path: 'quizzes/:id', title: 'Quiz · NeuroPath', canActivate: [authGuard], loadComponent: () => import('./features/quizzes/quiz-play').then((m) => m.QuizPlay) },
+      { path: 'profile', title: 'Profile · NeuroPath', canActivate: [authGuard], loadComponent: () => import('./features/profile/profile').then((m) => m.Profile) },
+
+      { path: '**', redirectTo: '' },
+    ],
+  },
+];

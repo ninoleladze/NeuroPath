@@ -1,0 +1,103 @@
+<section class="hero">
+  <div class="container hero-inner">
+    <div class="hero-copy">
+      <span class="badge badge-primary">Brain training · Learning · Gamification</span>
+      <h1>Train your brain.<br /><span class="gradient-text">Track every step.</span></h1>
+      <p class="lead">
+        NeuroPath turns cognitive training into a daily habit — science-based exercises, courses and quizzes,
+        with streaks, points and leaderboards to keep you going.
+      </p>
+      <div class="row">
+        @if (auth.isLoggedIn()) {
+          <a routerLink="/dashboard" class="btn btn-primary btn-lg">Go to dashboard</a>
+        } @else {
+          <a routerLink="/register" class="btn btn-primary btn-lg">Start for free</a>
+          <a routerLink="/exercises" class="btn btn-lg">Browse exercises</a>
+        }
+      </div>
+    </div>
+
+    <div class="hero-visual" aria-hidden="true">
+      <div class="orb"></div>
+      <div class="float-card c1 card">
+        <span class="muted small">Current streak</span>
+        <strong class="big">🔥 12 days</strong>
+      </div>
+      <div class="float-card c2 card">
+        <span class="muted small">Memory</span>
+        <div class="progress"><span style="width: 72%"></span></div>
+        <span class="muted small">Attention</span>
+        <div class="progress"><span style="width: 54%"></span></div>
+      </div>
+      <div class="float-card c3 card">
+        <span class="muted small">Weekly rank</span>
+        <strong class="big">#3 🏆</strong>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="container section">
+  <div class="section-head">
+    <h2>Everything you need to grow</h2>
+    <p class="muted">A complete platform built on an ASP.NET Core API.</p>
+  </div>
+  <div class="grid">
+    @for (f of features; track f.title) {
+      <div class="card feature">
+        <span class="feature-icon">{{ f.icon }}</span>
+        <h3>{{ f.title }}</h3>
+        <p>{{ f.text }}</p>
+      </div>
+    }
+  </div>
+</section>
+
+<section class="container section">
+  <div class="section-head row">
+    <div>
+      <h2>Explore the brain</h2>
+      <p class="muted">Each exercise strengthens one or more of these areas.</p>
+    </div>
+    <span class="spacer"></span>
+    <a routerLink="/brain-areas" class="btn btn-sm">All brain areas →</a>
+  </div>
+
+  @if (areas.isLoading()) {
+    <div class="grid">
+      @for (i of [1, 2, 3, 4]; track i) { <div class="skeleton"></div> }
+    </div>
+  } @else if (areas.hasValue()) {
+    <div class="grid">
+      @for (area of areas.value().slice(0, 8); track area.id) {
+        <a class="card area" [routerLink]="['/brain-areas', area.id]" [style.--area]="area.color || 'var(--primary)'">
+          <span class="dot"></span>
+          <h3>{{ area.name }}</h3>
+          <p>{{ area.description }}</p>
+        </a>
+      }
+    </div>
+  } @else {
+    <p class="empty">The API is waking up (free hosting) — refresh in a minute to see live data.</p>
+  }
+</section>
+
+@if (tip.hasValue()) {
+  <section class="container section">
+    <div class="card tip">
+      <span class="badge badge-success">💡 Tip of the day · {{ tip.value().category }}</span>
+      <h3>{{ tip.value().title }}</h3>
+      <p>{{ tip.value().content }}</p>
+    </div>
+  </section>
+}
+
+<section class="container section">
+  <div class="card cta">
+    <h2>Ready to start your NeuroPath?</h2>
+    <p class="muted">Create a free account and complete your first exercise in under five minutes.</p>
+    <a [routerLink]="auth.isLoggedIn() ? '/dashboard' : '/register'" class="btn btn-primary btn-lg">
+      {{ auth.isLoggedIn() ? 'Open dashboard' : 'Create free account' }}
+    </a>
+  </div>
+</section>

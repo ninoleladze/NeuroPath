@@ -1,0 +1,56 @@
+.stats {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  margin-bottom: 20px;
+}
+.stat .value small { font-size: 0.9rem; color: var(--text-muted); font-weight: 600; }
+.stat .value { font-size: 1.6rem; }
+
+.streak-card {
+  background:
+    radial-gradient(300px 120px at 100% 0%, rgba(251, 146, 60, 0.22), transparent 70%),
+    var(--surface);
+}
+
+.session {
+  margin-bottom: 20px;
+  border-color: color-mix(in srgb, var(--primary) 45%, transparent);
+}
+
+.main { align-items: start; }
+.head { margin-bottom: 14px; }
+
+.area-row { display: flex; flex-direction: column; gap: 6px; }
+
+.course-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: inherit;
+  padding: 10px;
+  margin: -10px;
+  border-radius: var(--radius-sm);
+  &:hover { background: var(--surface-2); text-decoration: none; }
+}
+
+.tip h3 { margin-top: 10px; }
+
+.achievements {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 10px;
+}
+.achievement {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 4px;
+  padding: 10px 6px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+}
+.medal { font-size: 1.6rem; }
+.medal[data-tier='Silver'] { filter: grayscale(1) brightness(1.3); }
+.medal[data-tier='Bronze'] { filter: sepia(0.8) saturate(1.5) hue-rotate(-20deg); }

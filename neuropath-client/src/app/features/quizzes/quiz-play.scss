@@ -1,0 +1,63 @@
+.narrow { max-width: 760px; }
+
+.intro,
+.play,
+.result {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 16px;
+  padding: 28px;
+}
+.intro { align-items: flex-start; }
+
+.play h2 { margin: 8px 0 0; }
+.q-img { border-radius: var(--radius-sm); max-height: 260px; object-fit: contain; }
+
+.answers {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.answer {
+  padding: 14px 16px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg-elev);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+  &:hover { border-color: var(--primary); }
+  &.selected {
+    border-color: var(--primary);
+    background: color-mix(in srgb, var(--primary) 16%, transparent);
+    font-weight: 600;
+  }
+}
+
+.result {
+  align-items: center;
+  text-align: center;
+  .score {
+    font-size: 4rem;
+    font-weight: 800;
+    line-height: 1;
+    color: var(--danger);
+  }
+  &.passed .score {
+    background: var(--gradient);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+}
+
+.review {
+  border-left: 4px solid var(--border);
+  &.correct { border-left-color: var(--success); }
+  &.wrong { border-left-color: var(--danger); }
+  p { margin: 6px 0 0; }
+}

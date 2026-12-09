@@ -1,0 +1,132 @@
+<div class="container page">
+  <!-- Header -->
+  <header class="card head">
+    <span class="avatar">{{ (auth.user()?.userName ?? '?').charAt(0).toUpperCase() }}</span>
+    <div class="who">
+      <h1>{{ auth.user()?.userName }}</h1>
+      <span class="muted">{{ auth.user()?.email }}</span>
+      <div class="row" style="margin-top: 8px">
+        @for (role of auth.user()?.roles ?? []; track role) {
+          <span class="badge badge-primary">{{ role }}</span>
+        }
+        @if (me.hasValue()) {
+          <span class="badge">Member since {{ me.value().createdAt | date: 'MMM yyyy' }}</span>
+        }
+      </div>
+    </div>
+    @if (me.hasValue()) {
+      <div class="totals">
+        <div class="stat"><span class="label">Points</span><span class="value">{{ me.value().totalPoints | number }}</span></div>
+        <div class="stat"><span class="label">Coins</span><span class="value">{{ me.value().currentBalance | number }}</span></div>
+      </div>
+    }
+  </header>
+
+  <div class="grid-2 cols">
+    <!-- Profile form -->
+    <section class="card">
+      <h2>Profile</h2>
+      @if (profile.error()) {
+        <app-api-error [error]="profile.error()" (retry)="profile.reload()" />
+      }
+      <form class="form" [formGroup]="form" (ngSubmit)="save()">
+        <div class="form-2">
+          <div class="field">
+            <label for="firstName">First name</label>
+            <input id="firstName" class="input" formControlName="firstName" />
+          </div>
+          <div class="field">
+            <label for="lastName">Last name</label>
+            <input id="lastName" class="input" formControlName="lastName" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="bio">Bio</label>
+          <textarea id="bio" class="input" formControlName="bio" maxlength="500"></textarea>
+        </div>
+        <div class="form-2">
+          <div class="field">
+            <label for="country">Country</label>
+            <input id="country" class="input" formControlName="country" />
+          </div>
+          <div class="field">
+            <label for="city">City</label>
+            <input id="city" class="input" formControlName="city" />
+          </div>
+          <div class="field">
+            <label for="occupation">Occupation</label>
+            <input id="occupation" class="input" formControlName="occupation" />
+          </div>
+          <div class="field">
+            <label for="dob">Date of birth</label>
+            <input id="dob" class="input" type="date" formControlName="dateOfBirth" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="goal">Cognitive goal</label>
+          <input id="goal" class="input" formControlName="cognitiveGoal" placeholder="e.g. Improve focus while studying" />
+        </div>
+        <div class="field">
+          <label for="minutes">Daily training goal: {{ form.controls.dailyTrainingMinutes.value }} min</label>
+          <input id="minutes" type="range" min="5" max="120" step="5" formControlName="dailyTrainingMinutes" />
+        </div>
+
+        @if (error()) {
+          <div class="alert alert-error">{{ error() }}</div>
+        }
+        @if (saved()) {
+          <div class="alert alert-success">Profile saved.</div>
+        }
+        <div class="row">
+          <button class="btn btn-primary" type="submit" [disabled]="saving() || form.pristine">
+            {{ saving() ? 'Saving…' : 'Save changes' }}
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <div class="stack">
+      <!-- Achievements -->
+      <section class="card">
+        <h2>Achievements</h2>
+        @if (achievements.hasValue() && achievements.value().length) {
+          <ul class="achievements">
+            @for (a of achievements.value(); track a.achievementId) {
+              <li>
+                <span class="medal">🏅</span>
+                <div>
+                  <strong>{{ a.achievementName }}</strong>
+                  <div class="muted small">{{ a.tier }} · {{ a.earnedAt | date: 'mediumDate' }}</div>
+                </div>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="muted small">No achievements yet — complete exercises and quizzes to earn some.</p>
+        }
+      </section>
+
+      <!-- Password -->
+      <section class="card">
+        <h2>Change password</h2>
+        <form class="form" [formGroup]="passwordForm" (ngSubmit)="changePassword()">
+          <div class="field">
+            <label for="current">Current password</label>
+            <input id="current" class="input" type="password" formControlName="currentPassword" autocomplete="current-password" />
+          </div>
+          <div class="field">
+            <label for="new">New password</label>
+            <input id="new" class="input" type="password" formControlName="newPassword" autocomplete="new-password" />
+            <span class="hint">{{ passwordHint }} You'll be asked to log in again.</span>
+          </div>
+          @if (pwMessage(); as m) {
+            <div class="alert" [class.alert-success]="m.ok" [class.alert-error]="!m.ok">{{ m.text }}</div>
+          }
+          <button class="btn" type="submit" [disabled]="pwSaving()">{{ pwSaving() ? 'Saving…' : 'Change password' }}</button>
+        </form>
+      </section>
+
+      <button type="button" class="btn btn-danger" (click)="auth.logout()">Log out</button>
+    </div>
+  </div>
+</div>

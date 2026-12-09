@@ -1,4 +1,3 @@
-using System.Net;
 using MailKit.Net.Smtp;
 using MailKit.Security;
 using Microsoft.Extensions.Logging;
@@ -23,44 +22,31 @@ public class EmailService : IEmailService
     }
 
     public Task SendVerificationEmailAsync(string email, string firstName, string token)
-    {
-        var url = BuildClientUrl("auth/verify-email", token);
-        return SendAsync(email, "Verify your NeuroPath email",
-            $"<h2>Hello {Encode(firstName)}!</h2><p>Click the button below to verify your email address.</p>{Button(url, "Verify email", "#667eea")}<p>This link is valid for 24 hours.</p>");
-    }
+        => SendAsync(email, EmailTemplates.Verification(firstName, BuildClientUrl("auth/verify-email", token)));
 
     public Task SendPasswordResetEmailAsync(string email, string firstName, string token)
-    {
-        var url = BuildClientUrl("auth/reset-password", token);
-        return SendAsync(email, "Reset your NeuroPath password",
-            $"<h2>Hello {Encode(firstName)}!</h2><p>Click the button below to choose a new password.</p>{Button(url, "Reset password", "#e53e3e")}<p>This link is valid for 1 hour. If you did not request it, you can ignore this email.</p>");
-    }
+        => SendAsync(email, EmailTemplates.PasswordReset(firstName, BuildClientUrl("auth/reset-password", token)));
 
     public Task SendWelcomeEmailAsync(string email, string firstName)
-        => SendAsync(email, "Welcome to NeuroPath!",
-            $"<h2>Welcome, {Encode(firstName)}!</h2><p>Your email is verified. Start your cognitive journey at NeuroPath!</p>");
+        => SendAsync(email, EmailTemplates.Welcome(firstName, $"{_client.BaseUrl.TrimEnd('/')}/dashboard"));
 
     private string BuildClientUrl(string path, string token)
         => $"{_client.BaseUrl.TrimEnd('/')}/{path}?token={Uri.EscapeDataString(token)}";
 
-    private static string Encode(string value) => WebUtility.HtmlEncode(value);
-
-    private static string Button(string url, string text, string color)
-        => $"<a href=\"{WebUtility.HtmlEncode(url)}\" style=\"background:{color};color:white;padding:12px 24px;border-radius:8px;text-decoration:none;\">{text}</a>";
-
-    private async Task SendAsync(string to, string subject, string html)
+    private async Task SendAsync(string to, EmailContent content)
     {
         if (_smtp.LogEmailsInsteadOfSending)
         {
-            _logger.LogWarning("Email delivery is disabled. To: {To} | Subject: {Subject} | Body: {Body}", to, subject, html);
+            _logger.LogWarning("Email delivery is disabled. To: {To} | Subject: {Subject} | Body: {Body}", to, content.Subject, content.Text);
             return;
         }
 
         var message = new MimeMessage();
         message.From.Add(new MailboxAddress(_smtp.FromName, _smtp.FromEmail));
         message.To.Add(MailboxAddress.Parse(to));
-        message.Subject = subject;
-        message.Body = new TextPart(MimeKit.Text.TextFormat.Html) { Text = html };
+        message.Subject = content.Subject;
+        // HTML plus a plain-text alternative: better rendering everywhere and a lower spam score.
+        message.Body = new BodyBuilder { HtmlBody = content.Html, TextBody = content.Text }.ToMessageBody();
 
         try
         {
@@ -74,7 +60,7 @@ public class EmailService : IEmailService
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Failed to send email \"{Subject}\"", subject);
+            _logger.LogError(ex, "Failed to send email \"{Subject}\"", content.Subject);
         }
     }
 }

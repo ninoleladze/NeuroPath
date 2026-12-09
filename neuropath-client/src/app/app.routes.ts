@@ -19,6 +19,7 @@ export const routes: Routes = [
       // Public catalogue
       { path: 'brain-areas', title: 'Brain areas · NeuroPath', loadComponent: () => import('./features/brain-areas/brain-area-list').then((m) => m.BrainAreaList) },
       { path: 'brain-areas/:id', title: 'Brain area · NeuroPath', loadComponent: () => import('./features/brain-areas/brain-area-detail').then((m) => m.BrainAreaDetailPage) },
+      { path: 'games', title: 'Brain games · NeuroPath', loadComponent: () => import('./features/games/games-page').then((m) => m.GamesPage) },
       { path: 'exercises', title: 'Exercises · NeuroPath', loadComponent: () => import('./features/exercises/exercise-list').then((m) => m.ExerciseList) },
       { path: 'exercises/:id', title: 'Exercise · NeuroPath', loadComponent: () => import('./features/exercises/exercise-detail').then((m) => m.ExerciseDetailPage) },
       { path: 'courses', title: 'Courses · NeuroPath', loadComponent: () => import('./features/courses/course-list').then((m) => m.CourseList) },

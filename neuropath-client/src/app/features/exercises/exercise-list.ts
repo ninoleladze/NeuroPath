@@ -5,6 +5,7 @@ import { RouterLink } from '@angular/router';
 import { ApiService } from '../../core/api.service';
 import { Exercise } from '../../core/models';
 import { ApiError } from '../../shared/api-error';
+import { gameFor } from '../games/games';
 
 const PAGE_SIZE = 12;
 
@@ -36,8 +37,9 @@ const PAGE_SIZE = 12;
 
       <div class="grid">
         @for (e of filtered(); track e.id) {
-          <a class="card" [routerLink]="['/exercises', e.id]">
+          <a class="card hoverable" [routerLink]="['/exercises', e.id]">
             <div class="row">
+              @if (isGame(e.title)) { <span class="badge badge-success">🎮 Game</span> }
               <span class="badge badge-primary">{{ e.categoryName }}</span>
               @if (e.isPremium) { <span class="badge badge-warning">Premium</span> }
             </div>
@@ -76,6 +78,7 @@ const PAGE_SIZE = 12;
 })
 export class ExerciseList {
   private readonly api = inject(ApiService);
+  protected readonly isGame = (title: string) => gameFor(title) !== null;
 
   protected readonly pageNumber = signal(1);
   protected readonly page = httpResource<Exercise[]>(() =>

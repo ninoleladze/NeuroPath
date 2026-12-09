@@ -352,3 +352,42 @@ input[type='range'] { width: 100%; accent-color: var(--primary); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
+
+/* ---------- Games & motion ---------- */
+.game-caption { text-align: center; color: var(--text-muted); margin: 12px 0; }
+.game-caption strong { color: var(--text); }
+.game-answer { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin: 8px auto 0; max-width: 460px; }
+.game-input { flex: 1; min-width: 140px; font-size: 1.2rem; font-weight: 700; }
+.shake { animation: shake 0.35s; }
+
+@keyframes pop {
+  0% { transform: scale(0.6); opacity: 0; }
+  60% { transform: scale(1.08); opacity: 1; }
+  100% { transform: scale(1); }
+}
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20%, 60% { transform: translateX(-6px); }
+  40%, 80% { transform: translateX(6px); }
+}
+@keyframes pulse {
+  50% { opacity: 0.45; }
+}
+@keyframes float-up {
+  from { transform: translateY(0); opacity: 1; }
+  to { transform: translateY(-36px); opacity: 0; }
+}
+@keyframes rise {
+  from { transform: translateY(14px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+/* Gentle entrance for page content; disabled for people who prefer less motion. */
+.page > * { animation: rise 0.45s ease-out both; }
+.page > *:nth-child(2) { animation-delay: 0.05s; }
+.page > *:nth-child(3) { animation-delay: 0.1s; }
+.page > *:nth-child(n + 4) { animation-delay: 0.15s; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}

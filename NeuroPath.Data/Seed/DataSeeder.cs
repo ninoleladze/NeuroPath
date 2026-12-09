@@ -194,6 +194,71 @@ public static class DataSeeder
 
         if (!await db.ExerciseBrainAreas.AnyAsync())
             await SeedExerciseBrainAreasAsync(db);
+
+        await EnsureGameExercisesAsync(db);
+    }
+
+    private sealed record GameExerciseSpec(
+        string Title, string Description, string Instructions, int DurationMinutes, int Points,
+        string Category, int Difficulty, (string BrainArea, int Impact, bool Primary)[] Areas);
+
+    /// <summary>
+    /// Adds the exercises that have an interactive game in the web client. Matched by title,
+    /// so it is safe to run on every start-up and also fills in databases seeded earlier.
+    /// </summary>
+    private static async Task EnsureGameExercisesAsync(NeuroPathDbContext db)
+    {
+        var specs = new[]
+        {
+            new GameExerciseSpec("Memory Match", "Flip cards and find all matching pairs",
+                "Cards are dealt face down. Flip two at a time and remember where each symbol is. Clear the board in as few moves as possible — a new board is dealt until time runs out.",
+                2, 60, "Memory Card", 1, new[] { ("Memory", 5, true), ("Attention", 3, false) }),
+            new GameExerciseSpec("Color Word Clash", "Name the ink colour, not the word",
+                "A colour word appears in a different ink colour (for example RED written in blue). Tap the button for the INK colour as fast as you can. Wrong answers cost points.",
+                2, 80, "Speed Test", 2, new[] { ("Attention", 5, true), ("Processing Speed", 4, false) }),
+            new GameExerciseSpec("Number Hunt", "Find the numbers in order as fast as you can",
+                "A grid of shuffled numbers appears. Tap 1, then 2, then 3… all the way to the end. Every finished grid earns points and a new one is dealt.",
+                2, 60, "Pattern Recognition", 1, new[] { ("Attention", 5, true), ("Processing Speed", 4, false) }),
+            new GameExerciseSpec("Grid Recall", "Remember which tiles light up",
+                "Some tiles on the grid flash for a moment. When they go dark, tap the same tiles. Each correct round adds one more tile.",
+                3, 80, "Spatial Awareness", 2, new[] { ("Memory", 5, true), ("Problem Solving", 3, false) }),
+            new GameExerciseSpec("Word Scramble", "Unscramble the letters into a word",
+                "The letters of a word are shuffled. Type the original word and press Enter. Skip a word if you are stuck — it just won't score.",
+                3, 70, "Word Game", 1, new[] { ("Language", 5, true), ("Problem Solving", 3, false) }),
+        };
+
+        var existing = (await db.Exercises.Select(e => e.Title).ToListAsync()).ToHashSet();
+        var missing = specs.Where(s => !existing.Contains(s.Title)).ToList();
+        if (missing.Count == 0) return;
+
+        var categories = await db.ExerciseCategories.ToDictionaryAsync(c => c.Name, c => c.Id);
+        var levels = await db.DifficultyLevels.ToDictionaryAsync(d => d.Level, d => d.Id);
+        var areas = await db.BrainAreas.ToDictionaryAsync(b => b.Name, b => b.Id);
+
+        foreach (var spec in missing)
+        {
+            if (!categories.TryGetValue(spec.Category, out var categoryId) || !levels.TryGetValue(spec.Difficulty, out var levelId)) continue;
+
+            var exercise = new Exercise
+            {
+                Title = spec.Title,
+                Description = spec.Description,
+                Instructions = spec.Instructions,
+                DurationMinutes = spec.DurationMinutes,
+                Points = spec.Points,
+                ExerciseCategoryId = categoryId,
+                DifficultyLevelId = levelId,
+                IsActive = true
+            };
+            foreach (var (area, impact, primary) in spec.Areas)
+            {
+                if (areas.TryGetValue(area, out var areaId))
+                    exercise.ExerciseBrainAreas.Add(new ExerciseBrainArea { BrainAreaId = areaId, ImpactLevel = impact, IsPrimary = primary });
+            }
+            db.Exercises.Add(exercise);
+        }
+
+        await db.SaveChangesAsync();
     }
 
     private static async Task SeedExerciseBrainAreasAsync(NeuroPathDbContext db)

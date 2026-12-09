@@ -1,5 +1,5 @@
 <div class="container page">
-  <a routerLink="/exercises" class="small">← All exercises</a>
+  <a routerLink="/exercises" class="small back">← All exercises</a>
 
   @if (exercise.isLoading()) {
     <div class="skeleton" style="margin-top: 16px; min-height: 280px"></div>
@@ -7,30 +7,102 @@
     <app-api-error [error]="exercise.error()" (retry)="exercise.reload()" />
   } @else if (exercise.hasValue()) {
     @let ex = exercise.value();
-    <div class="layout">
-      <article class="card main">
+    @let g = game();
+
+    <header class="hero card" [class.has-game]="g" [style.--g1]="g?.colors?.[0]" [style.--g2]="g?.colors?.[1]">
+      @if (g) { <div class="hero-icon" aria-hidden="true">{{ g.emoji }}</div> }
+      <div class="hero-text">
         <div class="row">
+          @if (g) { <span class="badge badge-success">🎮 Playable game</span> }
           <span class="badge badge-primary">{{ ex.categoryName }}</span>
           <span class="badge">{{ ex.difficultyName }}</span>
           @if (ex.isPremium) { <span class="badge badge-warning">Premium</span> }
         </div>
         <h1>{{ ex.title }}</h1>
         <p class="muted">{{ ex.description }}</p>
+      </div>
+    </header>
 
-        <h3>How to do it</h3>
-        <p class="pre-line">{{ ex.instructions }}</p>
+    <div class="layout">
+      <div class="main-col">
+        @if (g) {
+          <section class="card game-card" [style.--g1]="g.colors[0]" [style.--g2]="g.colors[1]">
+            @switch (gamePhase()) {
+              @case ('intro') {
+                <h2>Play {{ g.name }}</h2>
+                <ol class="how">
+                  @for (step of g.howTo; track $index) { <li>{{ step }}</li> }
+                </ol>
+                <div class="intro-meta">
+                  <span class="badge">⏱ {{ length() }} seconds</span>
+                  <span class="badge">🎯 Auto-scored</span>
+                  @if (auth.isLoggedIn()) {
+                    <span class="badge badge-success">Result saved to your progress</span>
+                  } @else {
+                    <span class="badge badge-warning">Guest mode · log in to save points</span>
+                  }
+                </div>
+                <button type="button" class="btn btn-primary btn-lg play-btn" (click)="play()">▶ Start game</button>
+              }
+              @case ('playing') {
+                @for (r of [run()]; track r) {
+                  <app-game-player [game]="g" [length]="length()" (finished)="onGameFinished(ex, $event)" (quit)="gamePhase.set('intro')" />
+                }
+              }
+              @case ('result') {
+                @if (gameResult(); as r) {
+                  <div class="result">
+                    <div class="result-label">{{ newBest() ? '🏆 New personal best!' : 'Your score' }}</div>
+                    <div class="result-score">{{ r.score }}</div>
+                    <div class="result-stats">
+                      <div class="stat"><span class="label">Accuracy</span><span class="value">{{ r.accuracy }}%</span></div>
+                      <div class="stat"><span class="label">Correct</span><span class="value">{{ r.correct }}/{{ r.attempts }}</span></div>
+                      <div class="stat"><span class="label">Best streak</span><span class="value">🔥 {{ r.bestStreak }}</span></div>
+                    </div>
 
-        @if (ex.brainAreas.length) {
-          <h3>Trains</h3>
-          <div class="row">
-            @for (b of ex.brainAreas; track b.brainAreaId) {
-              <a class="badge" [class.badge-primary]="b.isPrimary" [routerLink]="['/brain-areas', b.brainAreaId]">
-                {{ b.brainAreaName }} · impact {{ b.impactLevel }}
-              </a>
+                    @if (!auth.isLoggedIn()) {
+                      <div class="alert small">Nice run! <a routerLink="/register">Create a free account</a> or <a routerLink="/login" [queryParams]="{ returnUrl: '/exercises/' + ex.id }">log in</a> to earn points and keep your streak.</div>
+                    } @else if (r.attempts === 0) {
+                      <div class="alert small">No answers this time, so nothing was saved. Give it another go!</div>
+                    } @else if (saving()) {
+                      <div class="alert small">Saving your result…</div>
+                    } @else if (error()) {
+                      <div class="alert alert-error small">{{ error() }}</div>
+                      <button type="button" class="btn btn-sm" (click)="saveGame(ex)">Try saving again</button>
+                    } @else if (result(); as s) {
+                      <div class="alert alert-success small">
+                        <strong>+{{ s.pointsAwarded }} points</strong> · today: {{ s.sessionTotalExercises }} exercises, {{ s.sessionTotalPoints }} points
+                        @if (s.pointsAwarded === 0) { <br />Daily point limit reached for this exercise — it still counts for your streak. }
+                      </div>
+                    }
+
+                    <div class="row result-actions">
+                      <button type="button" class="btn btn-primary btn-lg" (click)="play()">↻ Play again</button>
+                      <a routerLink="/games" class="btn btn-lg">More games</a>
+                    </div>
+                  </div>
+                }
+              }
             }
-          </div>
+          </section>
         }
-      </article>
+
+        <article class="card info">
+          <h3>How to do it</h3>
+          <p class="pre-line">{{ ex.instructions }}</p>
+
+          @if (ex.brainAreas.length) {
+            <h3>Trains</h3>
+            <div class="row">
+              @for (b of ex.brainAreas; track b.brainAreaId) {
+                <a class="badge" [class.badge-primary]="b.isPrimary" [routerLink]="['/brain-areas', b.brainAreaId]">
+                  {{ b.brainAreaName }} · impact {{ b.impactLevel }}
+                </a>
+              }
+            </div>
+          }
+        </article>
+      </div>
 
       <aside class="card panel">
         <div class="meta">
@@ -39,7 +111,12 @@
           <div class="stat"><span class="label">Rating</span><span class="value">{{ ex.averageRating | number: '1.1-1' }}</span></div>
         </div>
 
-        @if (!auth.isLoggedIn()) {
+        @if (g) {
+          <p class="muted small">Points are based on your accuracy and the difficulty level. Play daily to build your streak.</p>
+          @if (gamePhase() !== 'playing') {
+            <button type="button" class="btn btn-primary btn-block" (click)="play()">🎮 {{ gamePhase() === 'result' ? 'Play again' : 'Play now' }}</button>
+          }
+        } @else if (!auth.isLoggedIn()) {
           <p class="muted small">Log in to track your time, earn points and keep your streak.</p>
           <a routerLink="/login" [queryParams]="{ returnUrl: '/exercises/' + ex.id }" class="btn btn-primary btn-block">Log in to start</a>
         } @else {

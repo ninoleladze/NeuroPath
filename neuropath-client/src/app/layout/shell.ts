@@ -18,6 +18,7 @@ export class Shell {
   protected readonly year = new Date().getFullYear();
 
   protected readonly links = [
+    { path: '/games', label: 'Games' },
     { path: '/brain-areas', label: 'Brain areas' },
     { path: '/exercises', label: 'Exercises' },
     { path: '/courses', label: 'Courses' },

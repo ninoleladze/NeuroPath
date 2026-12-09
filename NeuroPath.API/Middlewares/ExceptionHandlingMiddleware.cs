@@ -1,9 +1,9 @@
 using System.Diagnostics;
 using FluentValidation;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using NeuroPath.Core.Exceptions;
+using Npgsql;
 
 namespace NeuroPath.API.Middlewares;
 
@@ -69,14 +69,20 @@ public class ExceptionHandlingMiddleware
         await context.Response.WriteAsJsonAsync(problem, problem.GetType(), options: null, contentType: "application/problem+json");
     }
 
-    private static readonly int[] ConstraintErrorNumbers = { 547, 2601, 2627 };
-    private static readonly int[] TruncationErrorNumbers = { 2628, 8152 };
+    // PostgreSQL SQLSTATE codes: unique, foreign key, check and exclusion violations.
+    private static readonly string[] ConstraintSqlStates =
+    {
+        PostgresErrorCodes.UniqueViolation,
+        PostgresErrorCodes.ForeignKeyViolation,
+        PostgresErrorCodes.CheckViolation,
+        PostgresErrorCodes.ExclusionViolation
+    };
 
     private static bool IsConstraintViolation(DbUpdateException exception)
-        => exception.InnerException is SqlException sql && ConstraintErrorNumbers.Contains(sql.Number);
+        => exception.InnerException is PostgresException pg && ConstraintSqlStates.Contains(pg.SqlState);
 
     private static bool IsValueTooLong(DbUpdateException exception)
-        => exception.InnerException is SqlException sql && TruncationErrorNumbers.Contains(sql.Number);
+        => exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.StringDataRightTruncation };
 
     private static ProblemDetails Problem(int status, string title, string detail)
         => new() { Status = status, Title = title, Detail = detail };

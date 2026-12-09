@@ -30,7 +30,7 @@ public class UserQuizAttemptConfiguration : IEntityTypeConfiguration<UserQuizAtt
         builder.HasIndex(a => new { a.UserId, a.QuizId });
         builder.HasIndex(a => new { a.UserId, a.QuizId }, "IX_UserQuizAttempts_FirstAward")
             .IsUnique()
-            .HasFilter("[PointsAwarded] > 0");
+            .HasFilter("\"PointsAwarded\" > 0");
     }
 }
 

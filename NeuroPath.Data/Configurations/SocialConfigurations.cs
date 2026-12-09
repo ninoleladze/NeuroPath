@@ -12,7 +12,7 @@ public class FriendRequestConfiguration : IEntityTypeConfiguration<FriendRequest
         builder.HasOne(f => f.Sender).WithMany(u => u.SentFriendRequests).HasForeignKey(f => f.SenderId);
         builder.HasOne(f => f.Receiver).WithMany(u => u.ReceivedFriendRequests).HasForeignKey(f => f.ReceiverId);
         builder.Property(f => f.Message).HasMaxLength(500);
-        builder.HasIndex(f => new { f.SenderId, f.ReceiverId }).IsUnique().HasFilter("[Status] = 0");
+        builder.HasIndex(f => new { f.SenderId, f.ReceiverId }).IsUnique().HasFilter("\"Status\" = 0");
         builder.HasIndex(f => new { f.ReceiverId, f.Status });
     }
 }

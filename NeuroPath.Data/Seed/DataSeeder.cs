@@ -8,6 +8,7 @@ using NeuroPath.Core.Models.Domain.Content;
 using NeuroPath.Core.Models.Domain.Exercises;
 using NeuroPath.Core.Models.Domain.Gamification;
 using NeuroPath.Core.Models.Domain.Identity;
+using NeuroPath.Core.Models.Domain.Quizzes;
 using NeuroPath.Data.Context;
 
 namespace NeuroPath.Data.Seed;
@@ -196,6 +197,7 @@ public static class DataSeeder
             await SeedExerciseBrainAreasAsync(db);
 
         await EnsureGameExercisesAsync(db);
+        await EnsureQuizzesAsync(db);
     }
 
     private sealed record GameExerciseSpec(
@@ -225,6 +227,24 @@ public static class DataSeeder
             new GameExerciseSpec("Word Scramble", "Unscramble the letters into a word",
                 "The letters of a word are shuffled. Type the original word and press Enter. Skip a word if you are stuck — it just won't score.",
                 3, 70, "Word Game", 1, new[] { ("Language", 5, true), ("Problem Solving", 3, false) }),
+            new GameExerciseSpec("Odd One Out", "Spot the tile with a different shade",
+                "A grid of same-coloured tiles appears and one of them is a slightly different shade. Tap it. The grid grows and the difference gets subtler with every level.",
+                2, 70, "Pattern Recognition", 1, new[] { ("Attention", 5, true), ("Processing Speed", 3, false) }),
+            new GameExerciseSpec("N-Back Focus", "Remember where the tile was N steps ago",
+                "A tile lights up every couple of seconds. Press Match when it is in the same place as N steps ago. Starts at 1-back; six correct calls in a row raise N.",
+                3, 120, "Sequence Recall", 3, new[] { ("Memory", 5, true), ("Attention", 4, false) }),
+            new GameExerciseSpec("Go No-Go", "Tap on green, hold back on red",
+                "Tap as fast as you can when a green circle appears, but do not tap on a red square. Faster reactions score more and the pace picks up.",
+                2, 70, "Speed Test", 1, new[] { ("Processing Speed", 5, true), ("Attention", 4, false) }),
+            new GameExerciseSpec("Same or Different", "Compare two codes in a split second",
+                "Two short codes appear. Decide whether they are exactly the same or different. Look-alike characters make it tricky; the codes get longer as you improve.",
+                2, 60, "Speed Test", 1, new[] { ("Processing Speed", 5, true), ("Attention", 3, false) }),
+            new GameExerciseSpec("Which Is Bigger", "Pick the bigger number or sum",
+                "Two numbers or calculations appear. Tap the one with the bigger value. Later levels mix addition, subtraction and multiplication with closer values.",
+                2, 80, "Math Challenge", 2, new[] { ("Logic", 5, true), ("Processing Speed", 3, false) }),
+            new GameExerciseSpec("Arrow Focus", "Ignore the distracting arrows",
+                "A row of arrows appears. Answer the direction of the middle arrow only — the arrows around it often point the other way.",
+                2, 80, "Speed Test", 2, new[] { ("Attention", 5, true), ("Processing Speed", 3, false) }),
         };
 
         var existing = (await db.Exercises.Select(e => e.Title).ToListAsync()).ToHashSet();
@@ -256,6 +276,59 @@ public static class DataSeeder
                     exercise.ExerciseBrainAreas.Add(new ExerciseBrainArea { BrainAreaId = areaId, ImpactLevel = impact, IsPrimary = primary });
             }
             db.Exercises.Add(exercise);
+        }
+
+        await db.SaveChangesAsync();
+    }
+
+    /// <summary>
+    /// Adds the built-in quizzes (published, authored by the admin). Matched by title, so it runs safely
+    /// on every start-up and never touches quizzes that admins created or edited.
+    /// </summary>
+    private static async Task EnsureQuizzesAsync(NeuroPathDbContext db)
+    {
+        var existing = (await db.Quizzes.Select(q => q.Title).ToListAsync()).ToHashSet();
+        var missing = QuizSeed.All.Where(s => !existing.Contains(s.Title)).ToList();
+        if (missing.Count == 0) return;
+
+        var authorId = await (from ur in db.UserRoles
+                              join r in db.Roles on ur.RoleId equals r.Id
+                              where r.Name == AppRoles.Admin
+                              select ur.UserId).FirstOrDefaultAsync()
+                       ?? await db.Users.OrderBy(u => u.CreatedAt).Select(u => u.Id).FirstOrDefaultAsync();
+        if (authorId == null) return;
+
+        var levels = await db.DifficultyLevels.ToDictionaryAsync(d => d.Level, d => d.Id);
+
+        foreach (var spec in missing)
+        {
+            if (!levels.TryGetValue(spec.Difficulty, out var levelId)) continue;
+
+            var quiz = new Quiz
+            {
+                Title = spec.Title,
+                Description = spec.Description,
+                DifficultyLevelId = levelId,
+                TimeLimitMinutes = spec.TimeLimitMinutes,
+                PassingScorePercent = 60,
+                IsActive = true,
+                IsPublished = true,
+                CreatedByUserId = authorId,
+            };
+
+            for (var i = 0; i < spec.Questions.Length; i++)
+            {
+                var q = spec.Questions[i];
+                var question = new QuizQuestion { QuestionText = q.Text, QuestionType = "SingleChoice", Points = 10, OrderIndex = i + 1, Explanation = q.Explanation };
+                // Spread the correct answer over all positions instead of always first.
+                var answers = q.Wrong.ToList();
+                answers.Insert(i % (answers.Count + 1), q.Correct);
+                for (var a = 0; a < answers.Count; a++)
+                    question.Answers.Add(new QuizAnswer { AnswerText = answers[a], IsCorrect = answers[a] == q.Correct, OrderIndex = a + 1 });
+                quiz.Questions.Add(question);
+            }
+            quiz.TotalPoints = quiz.Questions.Sum(x => x.Points);
+            db.Quizzes.Add(quiz);
         }
 
         await db.SaveChangesAsync();

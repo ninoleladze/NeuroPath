@@ -10,11 +10,15 @@ import { MemoryMatch } from './memory-match';
 import { MiniSudoku } from './mini-sudoku';
 import { NumberHunt } from './number-hunt';
 import { WordScramble } from './word-scramble';
+import { GoNoGo } from './go-no-go';
+import { NBack } from './n-back';
+import { OddOneOut } from './odd-one-out';
+import { ArrowFocus, BiggerNumber, SameDifferent } from './two-choice';
 
 /** Runs one timed game: 3-2-1 countdown, HUD with score/accuracy/streak, time bar, then emits the result. */
 @Component({
   selector: 'app-game-player',
-  imports: [Icon, MemoryMatch, ColorClash, NumberHunt, GridRecall, WordScramble, DigitSpan, MathSprint, MiniSudoku],
+  imports: [Icon, MemoryMatch, ColorClash, NumberHunt, GridRecall, WordScramble, DigitSpan, MathSprint, MiniSudoku, OddOneOut, NBack, GoNoGo, SameDifferent, BiggerNumber, ArrowFocus],
   providers: [GameState],
   template: `
     <div class="gp">
@@ -49,6 +53,12 @@ import { WordScramble } from './word-scramble';
               @case ('digit-span') { <app-digit-span /> }
               @case ('math-sprint') { <app-math-sprint /> }
               @case ('mini-sudoku') { <app-mini-sudoku /> }
+              @case ('odd-one-out') { <app-odd-one-out /> }
+              @case ('n-back') { <app-n-back /> }
+              @case ('go-no-go') { <app-go-no-go /> }
+              @case ('same-different') { <app-same-different /> }
+              @case ('bigger-number') { <app-bigger-number /> }
+              @case ('arrow-focus') { <app-arrow-focus /> }
             }
           }
           @case ('over') {

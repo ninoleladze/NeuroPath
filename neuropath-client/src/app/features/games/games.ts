@@ -8,7 +8,13 @@ export type GameKey =
   | 'word-scramble'
   | 'digit-span'
   | 'math-sprint'
-  | 'mini-sudoku';
+  | 'mini-sudoku'
+  | 'odd-one-out'
+  | 'n-back'
+  | 'go-no-go'
+  | 'same-different'
+  | 'bigger-number'
+  | 'arrow-focus';
 
 export interface GameInfo {
   key: GameKey;
@@ -60,6 +66,30 @@ const GAMES_BY_TITLE: Record<string, GameInfo> = {
   'Word Scramble': {
     key: 'word-scramble', name: 'Word Scramble', icon: 'type',
     howTo: ['Unscramble the letters into an English word.', 'Type it and press Enter.', 'Longer words score more.'],
+  },
+  'Odd One Out': {
+    key: 'odd-one-out', name: 'Odd One Out', icon: 'star',
+    howTo: ['One tile is a slightly different shade.', 'Tap it as fast as you can.', 'The grid grows and the difference gets subtler.'],
+  },
+  'N-Back Focus': {
+    key: 'n-back', name: 'N-Back', icon: 'layers',
+    howTo: ['A tile lights up every couple of seconds.', 'Press Match (or Space) when it is in the same place as N steps ago.', 'Six correct calls in a row raise N.'],
+  },
+  'Go No-Go': {
+    key: 'go-no-go', name: 'Go / No-Go', icon: 'zap',
+    howTo: ['Green circle: tap the pad (or Space) as fast as you can.', 'Red square: hold back!', 'Faster taps score more, and the pace picks up.'],
+  },
+  'Same or Different': {
+    key: 'same-different', name: 'Same or Different', icon: 'check',
+    howTo: ['Two codes appear, one above the other.', 'Same (←) or Different (→)?', 'Watch for look-alikes like 0 and D, 5 and S.'],
+  },
+  'Which Is Bigger': {
+    key: 'bigger-number', name: 'Which Is Bigger?', icon: 'chart',
+    howTo: ['Two numbers or sums appear.', 'Tap the bigger one (or use ← / →).', 'Later levels mix +, − and ×.'],
+  },
+  'Arrow Focus': {
+    key: 'arrow-focus', name: 'Arrow Focus', icon: 'arrow',
+    howTo: ['A row of arrows appears.', 'Answer the direction of the MIDDLE arrow only (← / →).', 'The arrows around it try to fool you.'],
   },
 };
 

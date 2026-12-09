@@ -68,6 +68,8 @@ public class ExerciseLogResultDto
     public int PointsAwarded { get; set; }
     public int SessionTotalPoints { get; set; }
     public int SessionTotalExercises { get; set; }
+    /// <summary>Combo, boost and mystery chest from this game (points already included in the balance).</summary>
+    public NeuroPath.Core.Models.DTOs.Bonus.GameBonusDto? Bonus { get; set; }
 }
 
 public class SessionStatsDto

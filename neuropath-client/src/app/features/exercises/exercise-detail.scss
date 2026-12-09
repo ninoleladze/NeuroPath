@@ -117,3 +117,10 @@
   .focus.page { padding-top: 12px; }
   .focus .game-card { padding: 12px; border-radius: 12px; }
 }
+
+.bonus-strip {
+  width: 100%; max-width: 460px; display: flex; align-items: center; gap: 10px; text-align: left;
+  padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--radius-sm);
+  .combo { flex: none; min-width: 46px; text-align: center; padding: 4px 6px; border-radius: 6px; background: var(--surface-2); font-weight: 700; }
+  .combo.hot { background: var(--primary); color: var(--on-primary); }
+}

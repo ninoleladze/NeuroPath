@@ -160,6 +160,8 @@ builder.Services.AddRateLimiter(options =>
 });
 
 builder.Services.AddScoped<IProgressionService, ProgressionService>();
+builder.Services.AddScoped<IBonusService, BonusService>();
+builder.Services.AddSingleton<IRandomSource, SystemRandomSource>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IEmailService, EmailService>();
 builder.Services.AddScoped<IFileUploadService, FileUploadService>();

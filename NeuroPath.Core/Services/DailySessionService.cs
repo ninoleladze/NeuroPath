@@ -16,13 +16,15 @@ public class DailySessionService : IDailySessionService
     private readonly IProgressionService _progression;
     private readonly IAchievementService _achievements;
     private readonly GamificationSettings _rules;
+    private readonly IBonusService? _bonus;
 
-    public DailySessionService(INeuroPathDbContext db, IProgressionService progression, IAchievementService achievements, IOptions<GamificationSettings> rules)
+    public DailySessionService(INeuroPathDbContext db, IProgressionService progression, IAchievementService achievements, IOptions<GamificationSettings> rules, IBonusService? bonus = null)
     {
         _db = db;
         _progression = progression;
         _achievements = achievements;
         _rules = rules.Value;
+        _bonus = bonus;
     }
 
     public async Task<List<DailySessionDto>> GetUserSessionsAsync(string userId, int page = 1, int pageSize = 20)
@@ -119,6 +121,7 @@ public class DailySessionService : IDailySessionService
             PointsAwarded = points
         };
 
+        Models.DTOs.Bonus.GameBonusDto? bonus;
         await using (var transaction = await _db.Database.BeginTransactionAsync())
         {
             _db.UserExerciseLogs.Add(log);
@@ -151,6 +154,7 @@ public class DailySessionService : IDailySessionService
                 .ExecuteUpdateAsync(s => s.SetProperty(e => e.TotalCompletions, e => e.TotalCompletions + 1));
 
             await _progression.AwardPointsAsync(userId, points, PointSource.Exercise, exercise.Id);
+            bonus = _bonus == null ? null : await _bonus.ApplyGameBonusAsync(userId, points, exercise.Id);
             await _progression.RegisterActivityAsync(userId);
             await _progression.ApplyBrainAreaProgressAsync(userId, exercise, points, accuracy);
             await _progression.ApplyChallengeProgressAsync(userId, points, countsAsExercise: true, accuracy);
@@ -166,7 +170,8 @@ public class DailySessionService : IDailySessionService
             LogId = log.Id,
             PointsAwarded = points,
             SessionTotalPoints = session.TotalPoints,
-            SessionTotalExercises = session.TotalExercises
+            SessionTotalExercises = session.TotalExercises,
+            Bonus = bonus
         };
     }
 

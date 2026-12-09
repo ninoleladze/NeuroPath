@@ -4,6 +4,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ApiService } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
+import { BonusStore } from '../../core/bonus.store';
 import { errorMessage } from '../../core/errors';
 import {
   BrainAreaProgress,
@@ -26,6 +27,7 @@ import { ApiError } from '../../shared/api-error';
 export class Dashboard {
   private readonly api = inject(ApiService);
   protected readonly auth = inject(AuthService);
+  protected readonly bonus = inject(BonusStore);
 
   protected readonly me = httpResource<User>(() => this.api.url('/api/users/me'));
   protected readonly summary = httpResource<ProgressSummary>(() => this.api.url('/api/progress/summary'));

@@ -10,13 +10,15 @@ import { ApiError } from '../../shared/api-error';
 import { Icon } from '../../shared/icon';
 import { GamePlayer } from '../games/game-player';
 import { GameResult, gameFor, gameLength } from '../games/games';
+import { ChestReveal } from '../bonus/chest-reveal';
+import { BonusStore } from '../../core/bonus.store';
 
 type Phase = 'idle' | 'running' | 'review' | 'done';
 type GamePhase = 'intro' | 'playing' | 'result';
 
 @Component({
   selector: 'app-exercise-detail',
-  imports: [RouterLink, DecimalPipe, ApiError, GamePlayer, Icon],
+  imports: [RouterLink, DecimalPipe, ApiError, GamePlayer, Icon, ChestReveal],
   templateUrl: './exercise-detail.html',
   styleUrl: './exercise-detail.scss',
 })
@@ -46,6 +48,11 @@ export class ExerciseDetailPage {
   protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly result = signal<ExerciseLogResult | null>(null);
+  private readonly bonus = inject(BonusStore);
+
+  protected nextMultiplier(current: number): number {
+    return Math.min(2, Math.round((current + 0.2) * 10) / 10);
+  }
 
   protected readonly clock = computed(() => {
     const s = this.seconds();
@@ -136,6 +143,7 @@ export class ExerciseDetailPage {
           hintsUsed: r.hints,
         }),
       );
+      this.bonus.reload(); // combo, boost and chest counters changed
       return true;
     } catch (e) {
       this.error.set(errorMessage(e));

@@ -1,0 +1,143 @@
+<div class="container page">
+  <div class="page-header">
+    <div>
+      <h1>Daily bonus</h1>
+      <p>Free spin, daily rewards and combo boosts. Come back every day.</p>
+    </div>
+    @if (status.hasValue()) {
+      <div class="balance"><span class="label">Balance</span><span class="mono">{{ status.value().balance | number }}</span></div>
+    }
+  </div>
+
+  @if (status.error()) {
+    <app-api-error [error]="status.error()" (retry)="store.reload()" />
+  }
+  @if (error()) {
+    <div class="alert alert-error" role="alert">{{ error() }}</div>
+  }
+
+  @if (status.hasValue()) {
+    @let s = status.value();
+    <div class="grid">
+      <!-- Wheel -->
+      <section class="card wheel-card">
+        <div class="card-head">
+          <h2>Daily spin</h2>
+          <span class="chip" [class.ready]="s.spinAvailable && !spinning()">{{ s.spinAvailable || spinning() ? '1 free spin' : 'Next in ' + nextSpinIn() }}</span>
+        </div>
+
+        <div class="wheel">
+          <div class="pointer" aria-hidden="true"></div>
+          <svg viewBox="-100 -100 200 200" class="disc" [style.transform]="'rotate(' + rotation() + 'deg)'" [class.moving]="spinning()" role="img" aria-label="Prize wheel">
+            <circle r="99" class="rim" />
+            @for (seg of segments(); track $index) {
+              <path [attr.d]="seg.path" [attr.fill]="seg.fill" class="seg" />
+              <g [attr.transform]="seg.labelTransform">
+                <text y="-64" text-anchor="middle" class="lbl" [attr.fill]="seg.ink">{{ seg.label }}</text>
+                <text y="-52" text-anchor="middle" class="sub" [attr.fill]="seg.ink">{{ seg.sub }}</text>
+              </g>
+            }
+            <circle r="18" class="hub" />
+          </svg>
+        </div>
+
+        @if (prize(); as p) {
+          <div class="win" [class.jackpot]="p.amount >= 500 && p.kind === 'points'" role="status">{{ prizeText(p) }}</div>
+        }
+
+        <button type="button" class="btn btn-primary btn-lg btn-block" (click)="spin()" [disabled]="!s.spinAvailable || spinning()">
+          {{ spinning() ? 'Spinning…' : s.spinAvailable ? 'Spin the wheel' : 'Come back in ' + nextSpinIn() }}
+        </button>
+      </section>
+
+      <div class="side">
+        <!-- Calendar -->
+        <section class="card">
+          <div class="card-head">
+            <h2>7-day rewards</h2>
+            <span class="muted small">Day {{ s.calendarDay }} of 7</span>
+          </div>
+          <div class="days">
+            @for (pts of s.calendarRewards; track $index) {
+              <div class="day" [attr.data-state]="dayState($index + 1)" [class.big]="$index === 6">
+                <span class="d">Day {{ $index + 1 }}</span>
+                <span class="p mono">{{ pts }}</span>
+              </div>
+            }
+          </div>
+          @if (!s.claimedToday) {
+            <button type="button" class="btn btn-primary btn-block" (click)="claim()" [disabled]="busy()">
+              Claim day {{ s.calendarDay }}: +{{ s.calendarRewards[s.calendarDay - 1] }} points
+            </button>
+          } @else {
+            <div class="alert alert-success small">
+              @if (claimed(); as c) { <strong>+{{ c }} points!</strong> }
+              Come back tomorrow for day {{ s.calendarDay % 7 + 1 }} (+{{ s.calendarRewards[s.calendarDay % 7] }}).
+            </div>
+          }
+          <p class="small muted">Miss a day and the calendar starts over at day 1.</p>
+        </section>
+
+        <!-- Boosts -->
+        <section class="card">
+          <h2>Your boosts</h2>
+          <div class="boost-row">
+            <span class="mult mono" [class.hot]="comboLeft()">×{{ comboLeft() ? s.comboMultiplier : 1 }}</span>
+            <div>
+              @if (comboLeft()) {
+                <strong>Combo is hot!</strong>
+                <p class="small muted">Play another game within <span class="mono">{{ comboLeft() }}</span> to reach ×{{ s.nextComboMultiplier }}.</p>
+              } @else {
+                <strong>Combo multiplier</strong>
+                <p class="small muted">Play games back to back: each game within 10 minutes of the last adds ×0.2, up to ×2.</p>
+              }
+            </div>
+          </div>
+          @if (boostLeft()) {
+            <div class="boost-row">
+              <span class="mult mono hot">2×</span>
+              <div>
+                <strong>Double points active</strong>
+                <p class="small muted"><span class="mono">{{ boostLeft() }}</span> left. Every game pays double.</p>
+              </div>
+            </div>
+          }
+          <div class="boost-row">
+            <span class="mult mono chest">{{ s.chestsLeftToday }}</span>
+            <div>
+              <strong>Mystery chests left today</strong>
+              <p class="small muted">Every scored game drops a chest. Epic guaranteed in {{ s.chestsUntilEpic }} {{ s.chestsUntilEpic === 1 ? 'chest' : 'chests' }}.</p>
+            </div>
+          </div>
+          <a routerLink="/games" class="btn btn-block">Play a game</a>
+        </section>
+      </div>
+    </div>
+
+    <!-- Honest odds -->
+    <section class="card odds">
+      <h2>Odds</h2>
+      <p class="small muted">These are the real chances. Prizes are points and perks only, never money.</p>
+      <div class="odds-grid">
+        <table>
+          <caption>Daily spin</caption>
+          <tbody>
+            @for (p of s.wheel; track p.label) {
+              <tr><td>{{ p.label }}</td><td class="mono">{{ p.chancePercent }}%</td></tr>
+            }
+          </tbody>
+        </table>
+        <table>
+          <caption>Mystery chest</caption>
+          <tbody>
+            @for (t of s.chestOdds; track t.rarity) {
+              <tr><td>{{ t.rarity }} <span class="muted">({{ t.minPoints }}–{{ t.maxPoints }})</span></td><td class="mono">{{ t.chancePercent }}%</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  } @else if (status.isLoading()) {
+    <div class="card skeleton">Loading your bonuses…</div>
+  }
+</div>

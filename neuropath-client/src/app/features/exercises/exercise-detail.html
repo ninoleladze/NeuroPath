@@ -74,6 +74,23 @@
                         <strong>+{{ s.pointsAwarded }} points</strong> · today {{ s.sessionTotalExercises }} exercises, {{ s.sessionTotalPoints }} points
                         @if (s.pointsAwarded === 0) { <br />Daily point limit reached for this game — it still counts for your streak. }
                       </div>
+                      @if (s.bonus; as b) {
+                        <div class="bonus-strip">
+                          <span class="combo mono" [class.hot]="b.comboMultiplier > 1">×{{ b.comboMultiplier }}</span>
+                          <span class="small">
+                            @if (b.bonusPoints > 0) { <strong>+{{ b.bonusPoints }} bonus</strong> · }
+                            @if (b.boostActive) { 2× boost on · }
+                            @if (b.comboMultiplier < 2) {
+                              Play again within 10 min for ×{{ nextMultiplier(b.comboMultiplier) }}
+                            } @else {
+                              Max combo! Keep it going.
+                            }
+                          </span>
+                        </div>
+                        @if (b.chest; as chest) {
+                          <app-chest-reveal [chest]="chest" [untilEpic]="b.chestsUntilEpic" />
+                        }
+                      }
                     }
 
                     <div class="result-actions">

@@ -74,6 +74,7 @@ public interface INeuroPathDbContext
     DbSet<ShopItem> ShopItems { get; }
     DbSet<UserInventory> UserInventories { get; }
     DbSet<Streak> Streaks { get; }
+    DbSet<BonusState> BonusStates { get; }
     DbSet<LeaderboardEntry> LeaderboardEntries { get; }
     DbSet<ProgressSnapshot> ProgressSnapshots { get; }
     DbSet<FriendRequest> FriendRequests { get; }
@@ -109,6 +110,7 @@ public interface INeuroPathDbContext
     DbSet<UserLessonCompletion> UserLessonCompletions { get; }
 
     DatabaseFacade Database { get; }
+    ChangeTracker ChangeTracker { get; }
     EntityEntry<TEntity> Entry<TEntity>(TEntity entity) where TEntity : class;
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

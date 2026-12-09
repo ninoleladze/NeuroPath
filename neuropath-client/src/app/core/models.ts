@@ -141,6 +141,7 @@ export interface ExerciseLogResult {
   pointsAwarded: number;
   sessionTotalPoints: number;
   sessionTotalExercises: number;
+  bonus?: GameBonus | null;
 }
 
 // ---- Courses ----
@@ -306,4 +307,68 @@ export interface UserAchievement {
   tier: string;
   iconUrl: string | null;
   earnedAt: string;
+}
+
+// ---- Bonus (daily spin, login calendar, combo, chests) ----
+export type SpinPrizeKind = 'points' | 'freeze' | 'boost';
+export type ChestRarity = 'Common' | 'Rare' | 'Epic' | 'Legendary';
+
+export interface SpinPrize {
+  label: string;
+  kind: SpinPrizeKind;
+  amount: number;
+  chancePercent: number;
+}
+
+export interface ChestTier {
+  rarity: ChestRarity;
+  minPoints: number;
+  maxPoints: number;
+  chancePercent: number;
+}
+
+export interface BonusStatus {
+  spinAvailable: boolean;
+  nextSpinAt: string;
+  wheel: SpinPrize[];
+  calendarRewards: number[];
+  calendarDay: number;
+  claimedToday: boolean;
+  comboMultiplier: number;
+  nextComboMultiplier: number;
+  comboExpiresAt: string | null;
+  boostUntil: string | null;
+  chestsUntilEpic: number;
+  chestsLeftToday: number;
+  chestOdds: ChestTier[];
+  balance: number;
+}
+
+export interface SpinResult {
+  index: number;
+  label: string;
+  kind: SpinPrizeKind;
+  amount: number;
+  balance: number;
+}
+
+export interface DailyRewardResult {
+  day: number;
+  points: number;
+  balance: number;
+}
+
+export interface Chest {
+  rarity: ChestRarity;
+  points: number;
+  guaranteed: boolean;
+}
+
+export interface GameBonus {
+  comboMultiplier: number;
+  combo: number;
+  boostActive: boolean;
+  bonusPoints: number;
+  chest: Chest | null;
+  chestsUntilEpic: number;
 }

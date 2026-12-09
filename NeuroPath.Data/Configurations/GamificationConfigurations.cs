@@ -76,3 +76,12 @@ public class PointTransactionConfiguration : IEntityTypeConfiguration<PointTrans
         builder.HasIndex(t => new { t.UserId, t.CreatedAt });
     }
 }
+
+public class BonusStateConfiguration : IEntityTypeConfiguration<BonusState>
+{
+    public void Configure(EntityTypeBuilder<BonusState> builder)
+    {
+        builder.HasOne(s => s.User).WithOne().HasForeignKey<BonusState>(s => s.UserId);
+        builder.HasIndex(s => s.UserId).IsUnique();
+    }
+}

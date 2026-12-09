@@ -26,6 +26,7 @@ public class NeuroPathDbContext : IdentityDbContext<User, Role, string>, INeuroP
         (typeof(User), typeof(UserProfile)),
         (typeof(User), typeof(UserSettings)),
         (typeof(User), typeof(Streak)),
+        (typeof(User), typeof(BonusState)),
         (typeof(User), typeof(EmailVerificationToken)),
         (typeof(User), typeof(PasswordResetToken)),
         (typeof(User), typeof(RefreshToken)),
@@ -126,6 +127,7 @@ public class NeuroPathDbContext : IdentityDbContext<User, Role, string>, INeuroP
     public DbSet<ShopItem> ShopItems => Set<ShopItem>();
     public DbSet<UserInventory> UserInventories => Set<UserInventory>();
     public DbSet<Streak> Streaks => Set<Streak>();
+    public DbSet<BonusState> BonusStates => Set<BonusState>();
     public DbSet<LeaderboardEntry> LeaderboardEntries => Set<LeaderboardEntry>();
     public DbSet<ProgressSnapshot> ProgressSnapshots => Set<ProgressSnapshot>();
     public DbSet<PointTransaction> PointTransactions => Set<PointTransaction>();

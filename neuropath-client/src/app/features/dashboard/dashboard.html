@@ -7,6 +7,20 @@
     <a routerLink="/exercises" class="btn btn-primary">Start an exercise</a>
   </div>
 
+  @if (bonus.status.hasValue() && bonus.freebies()) {
+    @let b = bonus.status.value();
+    <a routerLink="/bonus" class="card bonus-cta">
+      <span class="gift" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7M7.5 8a2.5 2.5 0 0 1 0-5C10 3 12 8 12 8s2-5 4.5-5a2.5 2.5 0 0 1 0 5"/></svg>
+      </span>
+      <span class="txt">
+        <strong>{{ b.spinAvailable ? "Your free spin is ready" : "Your daily reward is waiting" }}</strong>
+        <span class="small muted">{{ b.spinAvailable && !b.claimedToday ? "Spin the wheel and claim day " + b.calendarDay + " of 7" : b.spinAvailable ? "Up to 500 points on the wheel" : "Day " + b.calendarDay + " of 7: +" + b.calendarRewards[b.calendarDay - 1] + " points" }}</span>
+      </span>
+      <span class="btn btn-primary btn-sm">Open</span>
+    </a>
+  }
+
   <!-- Stats -->
   @if (summary.error()) {
     <app-api-error [error]="summary.error()" (retry)="summary.reload()" />

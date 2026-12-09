@@ -4,6 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { filter } from 'rxjs';
 import { AuthService } from '../core/auth.service';
 import { ThemeService } from '../core/theme.service';
+import { BonusStore } from '../core/bonus.store';
 
 @Component({
   selector: 'app-shell',
@@ -14,6 +15,7 @@ import { ThemeService } from '../core/theme.service';
 export class Shell {
   protected readonly auth = inject(AuthService);
   protected readonly theme = inject(ThemeService);
+  protected readonly bonus = inject(BonusStore);
   protected readonly menuOpen = signal(false);
   protected readonly year = new Date().getFullYear();
 

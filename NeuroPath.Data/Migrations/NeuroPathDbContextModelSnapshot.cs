@@ -1965,6 +1965,53 @@ namespace NeuroPath.Data.Migrations
                     b.ToTable("Achievements");
                 });
 
+            modelBuilder.Entity("NeuroPath.Core.Models.Domain.Gamification.BonusState", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime?>("BoostUntil")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<int>("CalendarDay")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("ChestDay")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<int>("ChestsSinceEpic")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("ChestsToday")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Combo")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("LastClaimDay")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<DateTime?>("LastGameAt")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<DateTime?>("LastSpinDay")
+                        .HasColumnType("timestamp without time zone");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId")
+                        .IsUnique();
+
+                    b.ToTable("BonusStates");
+                });
+
             modelBuilder.Entity("NeuroPath.Core.Models.Domain.Gamification.LeaderboardEntry", b =>
                 {
                     b.Property<int>("Id")
@@ -4014,6 +4061,17 @@ namespace NeuroPath.Data.Migrations
                         .WithMany("UploadedFiles")
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("NeuroPath.Core.Models.Domain.Gamification.BonusState", b =>
+                {
+                    b.HasOne("NeuroPath.Core.Models.Domain.Identity.User", "User")
+                        .WithOne()
+                        .HasForeignKey("NeuroPath.Core.Models.Domain.Gamification.BonusState", "UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.Navigation("User");

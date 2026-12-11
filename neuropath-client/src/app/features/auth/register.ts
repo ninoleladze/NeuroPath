@@ -4,11 +4,12 @@ import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
 import { errorMessage } from '../../core/errors';
 import { SocialLogin } from './social-login';
+import { ResendVerification } from './resend-verification';
 import { PASSWORD_HINT, strongPassword } from './password-rules';
 
 @Component({
   selector: 'app-register',
-  imports: [ReactiveFormsModule, RouterLink, SocialLogin],
+  imports: [ReactiveFormsModule, RouterLink, SocialLogin, ResendVerification],
   template: `
     <div class="container page">
       <div class="card auth-card">
@@ -17,6 +18,7 @@ import { PASSWORD_HINT, strongPassword } from './password-rules';
           <p class="muted">{{ done() }}</p>
           <p class="muted small">Open the link in the e-mail to verify your account, then log in.</p>
           <a routerLink="/login" class="btn btn-primary btn-block">Go to login</a>
+          <app-resend-verification [email]="form.controls.email.value" />
         } @else {
           <h1>Create your account</h1>
           <p class="muted">Start training your brain today — it's free.</p>
@@ -55,6 +57,12 @@ import { PASSWORD_HINT, strongPassword } from './password-rules';
               {{ loading() ? 'Creating account…' : 'Create account' }}
             </button>
           </form>
+          @if (emailTaken()) {
+            <div class="taken">
+              <p class="muted small">Registered earlier but never verified? Get a new verification link — or <a routerLink="/forgot-password">reset your password</a> if you forgot it.</p>
+              <app-resend-verification [email]="form.controls.email.value" />
+            </div>
+          }
 
           <p class="center muted small" style="margin-top: 20px">
             Already have an account? <a routerLink="/login">Log in</a>
@@ -71,6 +79,8 @@ export class Register {
   protected readonly loading = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly done = signal<string | null>(null);
+  /** The e-mail already has an account (maybe one that was never verified). */
+  protected readonly emailTaken = signal(false);
   protected readonly form = inject(FormBuilder).nonNullable.group({
     firstName: ['', [Validators.required, Validators.maxLength(50)]],
     lastName: ['', [Validators.required, Validators.maxLength(50)]],
@@ -86,10 +96,13 @@ export class Register {
     }
     this.loading.set(true);
     this.error.set(null);
+    this.emailTaken.set(false);
     try {
       this.done.set(await this.auth.register(this.form.getRawValue()));
     } catch (e) {
-      this.error.set(errorMessage(e));
+      const message = errorMessage(e);
+      this.error.set(message);
+      this.emailTaken.set(/email is already registered/i.test(message));
     } finally {
       this.loading.set(false);
     }

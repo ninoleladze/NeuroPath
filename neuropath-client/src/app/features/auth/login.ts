@@ -4,10 +4,11 @@ import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
 import { errorMessage } from '../../core/errors';
 import { SocialLogin } from './social-login';
+import { ResendVerification } from './resend-verification';
 
 @Component({
   selector: 'app-login',
-  imports: [ReactiveFormsModule, RouterLink, SocialLogin],
+  imports: [ReactiveFormsModule, RouterLink, SocialLogin, ResendVerification],
   template: `
     <div class="container page">
       <div class="card auth-card">
@@ -36,6 +37,9 @@ import { SocialLogin } from './social-login';
             {{ loading() ? 'Logging in…' : 'Log in' }}
           </button>
         </form>
+        @if (needsVerification()) {
+          <app-resend-verification [email]="form.controls.email.value" />
+        }
 
         <p class="center muted small" style="margin-top: 20px">
           New to NeuroPath? <a routerLink="/register">Create an account</a>
@@ -53,6 +57,8 @@ export class Login {
 
   protected readonly loading = signal(false);
   protected readonly error = signal<string | null>(null);
+  /** Login was refused because the e-mail is not verified yet: offer a new link. */
+  protected readonly needsVerification = signal(false);
   protected readonly form = inject(FormBuilder).nonNullable.group({
     email: ['', [Validators.required, Validators.email]],
     password: ['', Validators.required],
@@ -65,12 +71,15 @@ export class Login {
     }
     this.loading.set(true);
     this.error.set(null);
+    this.needsVerification.set(false);
     try {
       await this.auth.login(this.form.getRawValue());
       const target = this.returnUrl();
       await this.router.navigateByUrl(target?.startsWith('/') ? target : '/dashboard');
     } catch (e) {
-      this.error.set(errorMessage(e));
+      const message = errorMessage(e);
+      this.error.set(message);
+      this.needsVerification.set(/verify your e-?mail/i.test(message));
     } finally {
       this.loading.set(false);
     }

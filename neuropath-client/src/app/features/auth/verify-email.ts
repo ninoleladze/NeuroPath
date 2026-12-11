@@ -2,11 +2,12 @@ import { Component, OnInit, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ApiService } from '../../core/api.service';
 import { errorMessage } from '../../core/errors';
+import { ResendVerification } from './resend-verification';
 
 /** Landing page for the link in the verification e-mail: /auth/verify-email?token=… */
 @Component({
   selector: 'app-verify-email',
-  imports: [RouterLink],
+  imports: [RouterLink, ResendVerification],
   template: `
     <div class="container page">
       <div class="card auth-card center">
@@ -23,8 +24,9 @@ import { errorMessage } from '../../core/errors';
           @case ('error') {
             <h1>Link not valid</h1>
             <div class="alert alert-error">{{ error() }}</div>
-            <p class="muted small" style="margin-top: 16px">The link may have expired. Log in to request a new one, or register again.</p>
-            <a routerLink="/login" class="btn btn-block">Back to login</a>
+            <p class="muted small" style="margin-top: 16px">Links expire after a while, and only the newest link works.</p>
+            <app-resend-verification />
+            <a routerLink="/login" class="btn btn-ghost btn-block" style="margin-top: 8px">Back to login</a>
           }
         }
       </div>

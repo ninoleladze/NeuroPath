@@ -101,7 +101,7 @@ PostgreSQL (Neon, Frankfurt)           Brevo (transactional e-mail)
 - **Bonus rewards**: daily spin wheel, 7-day login calendar, hot-streak multiplier and mystery chests, with the odds shown
 - **Social**: friends, teams, direct messages, comments, bookmarks and notifications
 - **Support**: support tickets and feedback
-- **Accounts**: registration with e-mail verification or with Google or Facebook (a social sign-in creates the account on first use), password reset, refresh-token rotation and self-service account deletion
+- **Accounts**: registration with e-mail verification or with Google (a social sign-in creates the account on first use), password reset, refresh-token rotation and self-service account deletion. Facebook sign-in is built in but switched off in the client (`facebookLogin` in `neuropath-client/src/environments`) until the Meta app passes App Review, which requires a verified business
 
 The full endpoint list with access rules is in [docs/API.md](docs/API.md).
 

@@ -44,3 +44,9 @@ In the API service → **Environment**, add the three `ExternalAuth__…` variab
 - If a NeuroPath account already uses the same confirmed e-mail address, the provider is linked to it and the password keeps working. If that account never confirmed its e-mail, its password is removed, because the provider has just proved who really owns the address.
 - Otherwise a new, already-verified account is created and a welcome e-mail is sent. The username comes from the e-mail address.
 - Accounts made this way have no password. They can set one with *Forgot password*, and can delete the account from the profile page with the password field left empty.
+
+## Facebook is switched off in the client
+
+Facebook sign-in works for the app's admins and testers while the Meta app is in Development mode. To open it to everyone, the app must be published, and Meta now requires App Review with a **verified business portfolio** for that. Until then the button is hidden with `facebookLogin: false` in `neuropath-client/src/environments/environment*.ts`. The server side stays configured.
+
+To turn it back on after App Review is approved and the app is published, set `facebookLogin: true` in both environment files and redeploy the client. To let specific people sign in before that, add them under **App roles → Testers** in the Meta app.

@@ -1,9 +1,10 @@
-import { Component, DOCUMENT, ElementRef, effect, inject, input, signal, viewChild } from '@angular/core';
+import { Component, DOCUMENT, computed, ElementRef, effect, inject, input, signal, viewChild } from '@angular/core';
 import { httpResource } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { ApiService } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
 import { errorMessage } from '../../core/errors';
+import { environment } from '../../../environments/environment';
 
 interface ExternalProviders {
   googleClientId: string | null;
@@ -50,7 +51,7 @@ function loadScript(doc: Document, src: string): Promise<void> {
 @Component({
   selector: 'app-social-login',
   template: `
-    @if (providers.hasValue() && (providers.value().googleClientId || providers.value().facebookAppId)) {
+    @if (providers.hasValue() && (providers.value().googleClientId || facebookAppId())) {
       <div class="social">
         @if (error()) {
           <div class="alert alert-error" role="alert">{{ error() }}</div>
@@ -70,7 +71,7 @@ function loadScript(doc: Document, src: string): Promise<void> {
             <div class="google-slot" #googleSlot></div>
           </div>
         }
-        @if (providers.value().facebookAppId) {
+        @if (facebookAppId()) {
           <button type="button" class="btn btn-block provider" (click)="facebook()" [disabled]="busy()">
             <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
               <path fill="#1877F2" d="M24 12.07C24 5.41 18.63 0 12 0S0 5.4 0 12.07C0 18.1 4.39 23.1 10.13 24v-8.44H7.08v-3.49h3.04V9.41c0-3.02 1.8-4.7 4.54-4.7 1.31 0 2.68.24 2.68.24v2.97h-1.5c-1.5 0-1.96.93-1.96 1.89v2.26h3.32l-.53 3.5h-2.8V24C19.62 23.1 24 18.1 24 12.07"/>
@@ -110,6 +111,10 @@ export class SocialLogin {
   readonly returnUrl = input<string>();
 
   protected readonly providers = httpResource<ExternalProviders>(() => this.api.url('/api/auth/external-providers'));
+  /** Facebook app id, or null while Facebook sign-in is switched off in the environment. */
+  protected readonly facebookAppId = computed(() =>
+    environment.facebookLogin && this.providers.hasValue() ? this.providers.value().facebookAppId : null,
+  );
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
   private readonly googleSlot = viewChild<ElementRef<HTMLElement>>('googleSlot');
@@ -148,7 +153,7 @@ export class SocialLogin {
   }
 
   protected async facebook(): Promise<void> {
-    const appId = this.providers.hasValue() ? this.providers.value().facebookAppId : null;
+    const appId = this.facebookAppId();
     if (!appId) return;
     this.error.set(null);
     try {

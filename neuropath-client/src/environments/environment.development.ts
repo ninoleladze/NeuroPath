@@ -3,4 +3,6 @@
 export const environment = {
   production: false,
   apiUrl: 'https://localhost:7054',
+  // Facebook sign-in stays hidden until the Meta app passes App Review (needs a verified business).
+  facebookLogin: false,
 };

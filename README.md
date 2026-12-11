@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/ninoleladze/NeuroPath/actions/workflows/ci.yml/badge.svg)](https://github.com/ninoleladze/NeuroPath/actions/workflows/ci.yml)
 
-NeuroPath is a full-stack brain-training and learning platform: an ASP.NET Core 10 Web API with an Angular 22 front end. Users work through training plans and cognitive exercises, take quizzes and courses, learn about brain regions and neurotransmitters, track their mood and progress, earn achievements and certificates, and compete on leaderboards and in weekly challenges.
+NeuroPath is a full-stack brain-training and learning platform: an ASP.NET Core 10 Web API with an Angular 22 front end. Users work through training plans and cognitive exercises, take quizzes and courses, learn about brain regions and neurotransmitters, track their mood and progress, earn achievements and certificates, collect daily bonus rewards, and compete on per-game and per-quiz leaderboards and in weekly challenges.
 
 ## Live demo
 
@@ -24,20 +24,58 @@ NeuroPath is a full-stack brain-training and learning platform: an ASP.NET Core 
 
 ## Brain games
 
-Eight short, timed games run in the browser and score the player automatically. Signed-in players get points and streak credit for every finished run, and guests can play without an account. The layout is built phone-first: the games hub shows two cards per row on a phone and three on desktop, and a running game takes over the screen.
+Fourteen short, timed games run in the browser and score the player automatically. Signed-in players get points and streak credit for every finished run, and guests can play without an account. The layout is built phone-first: the games hub shows two cards per row on a phone and three on desktop, and a running game takes over the screen. Most games get harder as you improve, and the keyboard works as well as touch.
 
 | Game | Trains | What you do |
 |---|---|---|
 | Digit Span | Memory | Repeat a growing sequence of digits |
 | Grid Recall | Memory | Remember which tiles lit up |
 | Memory Match | Memory | Flip cards and find all the pairs |
+| N-Back | Memory, attention | Press Match when a tile is where it was N steps ago (1-back up to 4-back) |
 | Color Clash | Attention | Name the ink colour, not the word |
 | Number Hunt | Attention, speed | Tap the numbers in order |
+| Odd One Out | Attention | Find the one tile with a slightly different shade; the grid grows and the difference shrinks |
+| Arrow Focus | Attention | Give the direction of the middle arrow while the arrows around it try to mislead you |
+| Go / No-Go | Processing speed | Tap on a green circle, hold back on a red square; faster reactions score more |
+| Same or Different | Processing speed | Decide whether two codes match, with look-alike characters such as 0 and D |
 | Math Sprint | Processing speed | Solve arithmetic before the timer runs out |
+| Which Is Bigger? | Logic | Pick the bigger number or sum; later levels mix +, − and × |
 | Mini Sudoku | Logic | Solve 4×4 Sudoku puzzles |
 | Word Scramble | Language | Unscramble the letters into a word |
 
-Each game reports a score, accuracy and best streak. The client saves the result as an exercise log, and the API turns it into points.
+Each game reports a score, accuracy and best streak. The client saves the result as an exercise log, and the API turns it into points and brain-area experience. Every game is an exercise in the database, matched to its game in the client by title, and the seeder adds missing ones on start-up.
+
+## Quizzes
+
+Six quizzes are built in and added by the seeder on start-up (8 questions each, with an explanation after every answer): **Brain Basics**, **Memory & Learning**, **Sleep and the Brain**, **Logic Puzzles**, **Quick Math** and **Word Power**. Admins and trainers can create more quizzes in the app. Existing quizzes are matched by title, so the seeder never overwrites a quiz someone edited.
+
+## Leaderboards
+
+The leaderboard page has four tabs, and every board can be filtered by week, month or all time:
+
+- **Overall**: points earned in the period, with a podium for the top three.
+- **Games**: a card for every game showing the current champion, their best score, the number of players and your own rank. Opening a card shows that game's full board: each player's best score, accuracy and number of runs.
+- **Quizzes**: the same for every quiz, ranked by best result and then by the fastest time.
+- **Streaks**: the longest current streaks and the longest streaks ever.
+
+On a game or quiz board you see your own rank and who to beat to move up, even when you are outside the top 50. The result screen of every game and quiz links straight to its board. Players who turn off *Show on leaderboard* in their settings do not appear anywhere.
+
+## Brain-area levels
+
+Every exercise trains one or more brain areas (memory, attention, logic, language, processing speed, …). Finished runs give each area experience, and the dashboard shows a level and a progress bar towards the next level for each area. The first level-up takes 100 XP and each next level costs 50 XP more (100, 150, 200, …), so early levels come quickly and later ones take real training. Levels are calculated from XP, so a change to the curve applies to everyone at once.
+
+## Bonus rewards
+
+The bonus page gives players a reason to come back every day. All rewards are points, and the real odds are shown in the app:
+
+| Reward | How it works |
+|---|---|
+| Daily spin | One free spin a day: 10–100 points, a 2× points boost for an hour, a streak freeze, or a 500-point jackpot (2%) |
+| 7-day calendar | Claim a reward every day (20 → 250 points); missing a day starts the week over |
+| Hot streak | Finish games within 10 minutes of each other to raise a multiplier from ×1.2 up to ×2 |
+| Mystery chest | Every scored game opens a chest (Common, Rare, Epic or Legendary), up to 10 a day; at least every 10th chest is Epic or better |
+
+Claims are atomic on the server, so double clicks or parallel requests cannot claim a reward twice.
 
 ## Architecture
 
@@ -55,13 +93,15 @@ PostgreSQL (Neon, Frankfurt)           Brevo (transactional e-mail)
 
 - **Learning**: course modules with lessons, articles, quizzes, daily tips and an FAQ
 - **Brain knowledge base**: brain areas and regions, neurotransmitters and cognitive skills
-- **Brain games**: eight timed, phone-friendly games (memory, attention, logic, language, speed) with automatic scoring
+- **Brain games**: fourteen timed, phone-friendly games (memory, attention, logic, language, speed) with automatic scoring and rising difficulty
 - **Training**: exercises with hints and reviews, training plans, daily sessions and skill assessments
-- **Progress**: progress snapshots, mood logs, an activity log and reports
-- **Gamification**: points ledger, streaks, achievements, certificates, leaderboards, weekly challenges and a shop
+- **Progress**: brain-area levels and XP, progress snapshots, mood logs, an activity log and reports
+- **Gamification**: points ledger, streaks, achievements, certificates, a weekly challenge and a shop
+- **Leaderboards**: overall points, a board for every game and quiz, champions, and current and longest streaks
+- **Bonus rewards**: daily spin wheel, 7-day login calendar, hot-streak multiplier and mystery chests, with the odds shown
 - **Social**: friends, teams, direct messages, comments, bookmarks and notifications
 - **Support**: support tickets and feedback
-- **Accounts**: registration with e-mail verification or Google and Facebook sign-in, password reset, refresh-token rotation and self-service account deletion
+- **Accounts**: registration with e-mail verification or with Google or Facebook (a social sign-in creates the account on first use), password reset, refresh-token rotation and self-service account deletion
 
 The full endpoint list with access rules is in [docs/API.md](docs/API.md).
 

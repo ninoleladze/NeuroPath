@@ -194,7 +194,21 @@ Interactive documentation is served at `/swagger` in the Development environment
 | Method | Route | Access |
 |---|---|---|
 | GET | `/api/leaderboard` | Anyone |
+| GET | `/api/leaderboard/champions` | Anyone |
+| GET | `/api/leaderboard/games/{exerciseId}` | Anyone |
+| GET | `/api/leaderboard/quizzes/{quizId}` | Anyone |
+| GET | `/api/leaderboard/streaks` | Anyone |
 | POST | `/api/leaderboard/refresh` | Admin |
+
+Boards take `?period=weekly|monthly|alltime`. When the caller is signed in, game and quiz boards also return their own row and rank.
+
+## `/api/bonus`
+
+| Method | Route | Access |
+|---|---|---|
+| GET | `/api/bonus` | Signed in |
+| POST | `/api/bonus/spin` | Signed in |
+| POST | `/api/bonus/daily` | Signed in |
 
 ## `/api/shop`
 

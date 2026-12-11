@@ -8,11 +8,12 @@ import { AuthService } from '../../core/auth.service';
 import { errorMessage } from '../../core/errors';
 import { User, UserAchievement, UserProfile } from '../../core/models';
 import { ApiError } from '../../shared/api-error';
+import { PasswordToggle } from '../../shared/password-toggle';
 import { PASSWORD_HINT, strongPassword } from '../auth/password-rules';
 
 @Component({
   selector: 'app-profile',
-  imports: [ReactiveFormsModule, DatePipe, DecimalPipe, ApiError],
+  imports: [ReactiveFormsModule, DatePipe, DecimalPipe, ApiError, PasswordToggle],
   templateUrl: './profile.html',
   styleUrl: './profile.scss',
 })

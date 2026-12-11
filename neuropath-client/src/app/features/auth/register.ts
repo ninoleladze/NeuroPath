@@ -1,5 +1,6 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { PasswordToggle } from '../../shared/password-toggle';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
 import { errorMessage } from '../../core/errors';
@@ -9,7 +10,7 @@ import { PASSWORD_HINT, strongPassword } from './password-rules';
 
 @Component({
   selector: 'app-register',
-  imports: [ReactiveFormsModule, RouterLink, SocialLogin, ResendVerification],
+  imports: [ReactiveFormsModule, RouterLink, SocialLogin, ResendVerification, PasswordToggle],
   template: `
     <div class="container page">
       <div class="card auth-card">
@@ -50,7 +51,7 @@ import { PASSWORD_HINT, strongPassword } from './password-rules';
             </div>
             <div class="field">
               <label for="password">Password</label>
-              <input id="password" class="input" type="password" formControlName="password" autocomplete="new-password" />
+              <input id="password" class="input" type="password" appPasswordToggle formControlName="password" autocomplete="new-password" />
               <span [class]="form.controls.password.touched && form.controls.password.invalid ? 'error' : 'hint'">{{ hint }}</span>
             </div>
             <button class="btn btn-primary btn-block btn-lg" type="submit" [disabled]="loading()">

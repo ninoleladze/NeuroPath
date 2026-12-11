@@ -1,5 +1,6 @@
 import { Component, inject, input, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { PasswordToggle } from '../../shared/password-toggle';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
 import { errorMessage } from '../../core/errors';
@@ -8,7 +9,7 @@ import { ResendVerification } from './resend-verification';
 
 @Component({
   selector: 'app-login',
-  imports: [ReactiveFormsModule, RouterLink, SocialLogin, ResendVerification],
+  imports: [ReactiveFormsModule, RouterLink, SocialLogin, ResendVerification, PasswordToggle],
   template: `
     <div class="container page">
       <div class="card auth-card">
@@ -31,7 +32,7 @@ import { ResendVerification } from './resend-verification';
               <span class="spacer"></span>
               <a routerLink="/forgot-password" class="small">Forgot password?</a>
             </div>
-            <input id="password" class="input" type="password" formControlName="password" autocomplete="current-password" />
+            <input id="password" class="input" type="password" appPasswordToggle formControlName="password" autocomplete="current-password" />
           </div>
           <button class="btn btn-primary btn-block btn-lg" type="submit" [disabled]="loading()">
             {{ loading() ? 'Logging in…' : 'Log in' }}

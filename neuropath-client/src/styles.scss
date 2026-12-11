@@ -422,3 +422,14 @@ input[type='range'] { width: 100%; accent-color: var(--primary); }
 
 /* Touch: no double-tap zoom or grey tap flash on interactive elements. */
 button, a, .btn, input, [role='button'] { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+
+/* Password field with a show/hide eye (shared/password-toggle.ts) */
+.pw-field { position: relative; display: block; }
+.pw-field > .input { padding-right: 44px; }
+.pw-eye {
+  position: absolute; top: 50%; right: 6px; transform: translateY(-50%);
+  display: grid; place-items: center; width: 34px; height: 34px;
+  border: 0; border-radius: 8px; background: transparent; color: var(--text-muted); cursor: pointer;
+}
+.pw-eye:hover { color: var(--text); background: var(--surface-2); }
+.pw-eye:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }

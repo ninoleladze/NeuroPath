@@ -1,5 +1,6 @@
 import { Component, inject, input, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { PasswordToggle } from '../../shared/password-toggle';
 import { RouterLink } from '@angular/router';
 import { ApiService } from '../../core/api.service';
 import { errorMessage } from '../../core/errors';
@@ -8,7 +9,7 @@ import { PASSWORD_HINT, strongPassword } from './password-rules';
 /** Landing page for the link in the reset e-mail: /auth/reset-password?token=… */
 @Component({
   selector: 'app-reset-password',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, PasswordToggle],
   template: `
     <div class="container page">
       <div class="card auth-card">
@@ -26,7 +27,7 @@ import { PASSWORD_HINT, strongPassword } from './password-rules';
             }
             <div class="field">
               <label for="password">New password</label>
-              <input id="password" class="input" type="password" formControlName="password" autocomplete="new-password" />
+              <input id="password" class="input" type="password" appPasswordToggle formControlName="password" autocomplete="new-password" />
               <span class="hint">{{ hint }}</span>
             </div>
             <button class="btn btn-primary btn-block" type="submit" [disabled]="loading()">

@@ -72,6 +72,45 @@ public class AuthServiceTests
     }
 
     [Fact]
+    public async Task ResendVerification_SendsANewLink_AndTheOldOneStopsWorking()
+    {
+        using var host = await IdentityTestHost.CreateAsync();
+        await host.RegisterAsync(Email);
+        var oldToken = host.Email.VerificationTokens[Email];
+
+        await host.RunAsync(auth => auth.ResendVerificationEmailAsync(Email));
+        var newToken = host.Email.VerificationTokens[Email];
+
+        Assert.NotEqual(oldToken, newToken);
+        Assert.False(await host.RunAsync(auth => auth.VerifyEmailAsync(oldToken)));
+        Assert.True(await host.RunAsync(auth => auth.VerifyEmailAsync(newToken)));
+    }
+
+    [Fact]
+    public async Task ResendVerification_ForAVerifiedAccount_SendsAnAlreadyVerifiedNotice()
+    {
+        using var host = await IdentityTestHost.CreateAsync();
+        await host.RegisterVerifiedUserAsync(Email);
+        host.Email.VerificationTokens.Clear();
+
+        await host.RunAsync(auth => auth.ResendVerificationEmailAsync(Email));
+
+        Assert.Equal(1, host.Email.AlreadyVerifiedNotices[Email]);
+        Assert.False(host.Email.VerificationTokens.ContainsKey(Email));
+    }
+
+    [Fact]
+    public async Task ResendVerification_ForAnUnknownAddress_SendsNothing()
+    {
+        using var host = await IdentityTestHost.CreateAsync();
+
+        await host.RunAsync(auth => auth.ResendVerificationEmailAsync("nobody@neuropath.test"));
+
+        Assert.Empty(host.Email.VerificationTokens);
+        Assert.Empty(host.Email.AlreadyVerifiedNotices);
+    }
+
+    [Fact]
     public async Task Login_FiveWrongPasswords_LocksTheAccount()
     {
         using var host = await IdentityTestHost.CreateAsync();

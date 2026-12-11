@@ -30,6 +30,9 @@ public class EmailService : IEmailService
     public Task SendWelcomeEmailAsync(string email, string firstName)
         => SendAsync(email, EmailTemplates.Welcome(firstName, $"{_client.BaseUrl.TrimEnd('/')}/dashboard"));
 
+    public Task SendAlreadyVerifiedEmailAsync(string email, string firstName)
+        => SendAsync(email, EmailTemplates.AlreadyVerified(firstName, $"{_client.BaseUrl.TrimEnd('/')}/login", $"{_client.BaseUrl.TrimEnd('/')}/forgot-password"));
+
     private string BuildClientUrl(string path, string token)
         => $"{_client.BaseUrl.TrimEnd('/')}/{path}?token={Uri.EscapeDataString(token)}";
 
@@ -57,6 +60,7 @@ public class EmailService : IEmailService
                 await client.AuthenticateAsync(_smtp.Username, _smtp.Password);
             await client.SendAsync(message);
             await client.DisconnectAsync(true);
+            _logger.LogInformation("Sent email \"{Subject}\"", content.Subject);
         }
         catch (Exception ex)
         {

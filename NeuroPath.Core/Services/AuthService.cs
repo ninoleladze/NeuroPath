@@ -157,7 +157,13 @@ public class AuthService : IAuthService
     public async Task ResendVerificationEmailAsync(string email)
     {
         var user = await _userManager.FindByEmailAsync(email);
-        if (user == null || user.IsEmailVerified) return;
+        if (user == null) return;
+        if (user.IsEmailVerified)
+        {
+            // Tell the owner instead of staying silent; the API response is the same either way.
+            await _email.SendAlreadyVerifiedEmailAsync(user.Email!, await GetFirstNameAsync(user.Id));
+            return;
+        }
 
         await _db.EmailVerificationTokens
             .Where(t => t.UserId == user.Id && !t.IsUsed && t.ExpiresAt > DateTime.UtcNow)

@@ -21,4 +21,12 @@ public sealed class FakeEmailService : IEmailService
     }
 
     public Task SendWelcomeEmailAsync(string email, string firstName) => Task.CompletedTask;
+
+    public ConcurrentDictionary<string, int> AlreadyVerifiedNotices { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+    public Task SendAlreadyVerifiedEmailAsync(string email, string firstName)
+    {
+        AlreadyVerifiedNotices.AddOrUpdate(email, 1, (_, n) => n + 1);
+        return Task.CompletedTask;
+    }
 }

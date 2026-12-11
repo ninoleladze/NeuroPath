@@ -45,6 +45,19 @@ public static class EmailTemplates
         note: "This link is valid for 1 hour and can be used once. If you didn't ask for a reset, ignore this e-mail — your password stays the same. Resetting signs you out on every device.",
         features: null);
 
+    public static EmailContent AlreadyVerified(string firstName, string loginUrl, string resetUrl) => Build(
+        subject: "Your NeuroPath account is already verified",
+        preheader: "No new link needed: just log in.",
+        heading: $"Hi {firstName}, you're already verified",
+        paragraphs: new[]
+        {
+            "Someone (probably you) asked for a new verification link, but this e-mail address is already verified. There is nothing more to confirm: you can log in right away.",
+            $"Forgot your password? Choose a new one at {resetUrl}. If you signed up with Google, use \"Continue with Google\" on the login page.",
+        },
+        button: ("Log in", loginUrl, Brand),
+        note: "If you didn't ask for this, you can ignore this e-mail. Nothing has changed on your account.",
+        features: null);
+
     public static EmailContent Welcome(string firstName, string dashboardUrl) => Build(
         subject: "Welcome to NeuroPath",
         preheader: "Your e-mail is verified. Here's how to get the most out of NeuroPath.",

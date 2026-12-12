@@ -80,6 +80,7 @@ public class MoodLogService : IMoodLogService
         StressLevel = m.StressLevel,
         SleepHours = m.SleepHours,
         SleepQuality = m.SleepQuality,
+        WaterIntakeLiters = m.WaterIntakeLiters,
         PhysicalActivity = m.PhysicalActivity,
         Notes = m.Notes
     };

@@ -166,6 +166,7 @@ public class MoodLogDto
     public int StressLevel { get; set; }
     public decimal? SleepHours { get; set; }
     public int? SleepQuality { get; set; }
+    public decimal? WaterIntakeLiters { get; set; }
     public bool PhysicalActivity { get; set; }
     public string? Notes { get; set; }
 }

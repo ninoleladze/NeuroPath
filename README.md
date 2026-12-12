@@ -16,11 +16,11 @@ NeuroPath is a full-stack brain-training and learning platform: an ASP.NET Core 
 
 | Landing | Brain games | Brain areas |
 |---|---|---|
-| ![Landing page](docs/screenshots/landing.jpg) | ![Games hub](docs/screenshots/games.jpg) | ![Brain areas](docs/screenshots/brain-areas.jpg) |
+| ![Landing page](docs/screenshots/landing.png) | ![Games hub](docs/screenshots/games.png) | ![Brain areas](docs/screenshots/brain-areas.png) |
 
 | Games on a phone | Memory Match on a phone | Dark theme |
 |---|---|---|
-| <img src="docs/screenshots/mobile-games.jpg" alt="Games hub on a phone" width="260"> | <img src="docs/screenshots/mobile-game.jpg" alt="Memory Match on a phone" width="260"> | ![Landing page in dark theme](docs/screenshots/landing-dark.png) |
+| <img src="docs/screenshots/mobile-games.png" alt="Games hub on a phone" width="260"> | <img src="docs/screenshots/mobile-game.jpg" alt="Memory Match on a phone" width="260"> | ![Landing page in dark theme](docs/screenshots/landing-dark.png) |
 
 ## Brain games
 

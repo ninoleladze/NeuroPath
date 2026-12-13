@@ -1,0 +1,8 @@
+# Agent log
+
+Short notes from the daily improvement agent. Each entry: what was done, and a good next task.
+
+## 2026-12-13 — Achievements page
+
+- **Done:** new signed-in page `/achievements` listing every achievement with earned/locked state, tier, bonus points and a progress bar per requirement (points, exercises, day streak, quizzes passed, courses finished), plus a "closest to unlock" card, All / In progress / Earned filter, a "next step" link on locked cards, and a count of unearned secret achievements (they stay hidden). Backed by a new endpoint `GET /api/achievements/progress` (`AchievementService.GetProgressAsync`, which shares the stats query with `CheckAndAwardAsync`), with three new `AchievementServiceTests`. Linked from the dashboard ("See all" on Recent achievements) and the profile page.
+- **Next:** a notifications bell (`/api/notifications`, unread count + list + mark read) — the API is complete and achievement unlocks already create notifications, but the client never shows them. Best done after PR #1 (mood journal) is merged, since both touch the top nav.

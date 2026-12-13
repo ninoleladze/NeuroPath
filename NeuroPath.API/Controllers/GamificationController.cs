@@ -23,6 +23,11 @@ public class AchievementsController : ApiControllerBase
     [Authorize]
     public async Task<ActionResult<List<UserAchievementDto>>> GetMine() => Ok(await _achievements.GetUserAchievementsAsync(CurrentUserId));
 
+    /// <summary>Every achievement the caller can see, earned or locked, with progress towards each requirement.</summary>
+    [HttpGet("progress")]
+    [Authorize]
+    public async Task<ActionResult<AchievementOverviewDto>> GetProgress() => Ok(await _achievements.GetProgressAsync(CurrentUserId));
+
     [HttpPost]
     [Authorize(Roles = AppRoles.Admin)]
     public async Task<ActionResult<AchievementDto>> Create(CreateAchievementDto dto) => Ok(await _achievements.CreateAsync(dto));

@@ -33,6 +33,7 @@ export const routes: Routes = [
       { path: 'bonus', title: 'Daily bonus · NeuroPath', canActivate: [authGuard], loadComponent: () => import('./features/bonus/bonus-page').then((m) => m.BonusPage) },
       { path: 'quizzes/:id', title: 'Quiz · NeuroPath', canActivate: [authGuard], loadComponent: () => import('./features/quizzes/quiz-play').then((m) => m.QuizPlay) },
       { path: 'profile', title: 'Profile · NeuroPath', canActivate: [authGuard], loadComponent: () => import('./features/profile/profile').then((m) => m.Profile) },
+      { path: 'achievements', title: 'Achievements · NeuroPath', canActivate: [authGuard], loadComponent: () => import('./features/achievements/achievements').then((m) => m.Achievements) },
 
       { path: '**', redirectTo: '' },
     ],

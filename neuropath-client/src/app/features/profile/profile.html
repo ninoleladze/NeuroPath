@@ -88,7 +88,11 @@
     <div class="stack">
       <!-- Achievements -->
       <section class="card">
-        <h2>Achievements</h2>
+        <div class="row section-head">
+          <h2>Achievements</h2>
+          <span class="spacer"></span>
+          <a routerLink="/achievements" class="small">See all</a>
+        </div>
         @if (achievements.hasValue() && achievements.value().length) {
           <ul class="achievements">
             @for (a of achievements.value(); track a.achievementId) {

@@ -1,0 +1,89 @@
+<button
+  #trigger
+  type="button"
+  class="icon-btn bell"
+  [class.active]="open()"
+  (click)="toggle()"
+  [attr.aria-expanded]="open()"
+  aria-controls="notification-panel"
+  aria-haspopup="dialog"
+  [attr.aria-label]="buttonLabel()"
+>
+  <app-icon name="bell" [size]="18" />
+  @if (store.unread()) {
+    <span class="badge-count" aria-hidden="true">{{ badge() }}</span>
+  }
+</button>
+
+@if (open()) {
+  <section id="notification-panel" class="panel" role="dialog" aria-label="Notifications">
+    <header class="panel-head">
+      <h2>Notifications</h2>
+      <span class="spacer"></span>
+      @if (store.hasUnreadInList() || store.unread()) {
+        <button type="button" class="btn btn-sm btn-ghost" (click)="store.markAllRead()">Mark all as read</button>
+      }
+    </header>
+
+    @if (errorText()) {
+      <div class="alert alert-error row panel-alert" role="alert">
+        <span>{{ errorText() }}</span>
+        <span class="spacer"></span>
+        <button type="button" class="btn btn-sm" (click)="store.loadFirst()">Retry</button>
+      </div>
+    }
+
+    @if (!store.loaded() && store.loading()) {
+      <div class="list" aria-busy="true" aria-label="Loading notifications">
+        @for (i of [1, 2, 3]; track i) {
+          <div class="skeleton row-skeleton"></div>
+        }
+      </div>
+    } @else if (store.loaded() && !store.items().length) {
+      <div class="empty-state">
+        <span class="empty-icon"><app-icon name="bell" [size]="22" /></span>
+        <strong>You're all caught up</strong>
+        <p class="muted small">Unlocked achievements, certificates and other news will show up here.</p>
+      </div>
+    } @else {
+      <ul class="list" aria-live="polite">
+        @for (n of store.items(); track n.id) {
+          <li class="item" [class.unread]="!n.isRead">
+            @if (link(n); as href) {
+              <a class="item-main" [routerLink]="href" (click)="activate(n)">
+                <ng-container *ngTemplateOutlet="body; context: { $implicit: n }" />
+              </a>
+            } @else {
+              <button type="button" class="item-main" (click)="activate(n)">
+                <ng-container *ngTemplateOutlet="body; context: { $implicit: n }" />
+              </button>
+            }
+            <button type="button" class="remove" (click)="remove(n, $event)" [attr.aria-label]="'Delete notification: ' + n.title">
+              <app-icon name="trash" [size]="15" />
+            </button>
+          </li>
+        }
+      </ul>
+
+      @if (store.hasMore()) {
+        <div class="panel-foot">
+          <button type="button" class="btn btn-sm btn-block" (click)="store.loadMore()" [disabled]="store.loading()">
+            {{ store.loading() ? 'Loading…' : 'Show older' }}
+          </button>
+        </div>
+      }
+    }
+  </section>
+}
+
+<ng-template #body let-n>
+  <span class="item-icon" [attr.data-type]="n.type"><app-icon [name]="icon(n)" [size]="16" /></span>
+  <span class="item-text">
+    <span class="item-title">{{ n.title }}</span>
+    <span class="item-message">{{ n.message }}</span>
+    <time class="item-time" [attr.datetime]="n.createdAt" [title]="fullDate(n.createdAt)">{{ ago(n.createdAt) }}</time>
+  </span>
+  @if (!n.isRead) {
+    <span class="unread-dot" aria-hidden="true"></span><span class="sr-only">Unread</span>
+  }
+</ng-template>

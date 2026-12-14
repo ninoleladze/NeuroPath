@@ -425,3 +425,43 @@ export interface StreakBoard {
   current: StreakEntry[];
   longest: StreakEntry[];
 }
+
+// ---- Mood & wellness journal ----
+export type MoodType = 'VeryLow' | 'Low' | 'Neutral' | 'Good' | 'Excellent';
+
+export interface MoodLog {
+  id: number;
+  logDate: string;
+  moodBefore: MoodType;
+  moodAfter: MoodType | null;
+  energyLevel: number;
+  focusLevel: number;
+  stressLevel: number;
+  sleepHours: number | null;
+  sleepQuality: number | null;
+  waterIntakeLiters: number | null;
+  physicalActivity: boolean;
+  notes: string | null;
+}
+
+export interface CreateMoodLog {
+  moodBefore: MoodType;
+  energyLevel: number;
+  focusLevel: number;
+  stressLevel: number;
+  sleepHours: number | null;
+  sleepQuality: number | null;
+  waterIntakeLiters: number | null;
+  physicalActivity: boolean;
+  notes: string | null;
+}
+
+export interface MoodStats {
+  totalLogs: number;
+  averageEnergy: number;
+  averageFocus: number;
+  averageStress: number;
+  averageSleep: number;
+  mostCommonMood: MoodType | null;
+  physicalActivityDays: number;
+}

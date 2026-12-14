@@ -9,6 +9,7 @@
       @if (auth.isLoggedIn()) {
         <a routerLink="/dashboard" routerLinkActive="active">Dashboard</a>
         <a routerLink="/bonus" routerLinkActive="active" class="bonus-link">Bonus @if (bonus.freebies()) { <span class="dot" [attr.aria-label]="bonus.freebies() + ' free rewards waiting'">{{ bonus.freebies() }}</span> }</a>
+        <a routerLink="/journal" routerLinkActive="active">Journal</a>
       }
       @for (link of links; track link.path) {
         <a [routerLink]="link.path" routerLinkActive="active">{{ link.label }}</a>

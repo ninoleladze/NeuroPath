@@ -23,6 +23,7 @@ main { flex: 1; }
 }
 
 .brand {
+  flex: none;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -45,6 +46,7 @@ main { flex: 1; }
     font-size: 0.93rem;
     padding: 6px 12px;
     border-radius: 8px;
+    white-space: nowrap;
     &:hover { color: var(--text); text-decoration: none; background: var(--surface); }
     &.active { color: var(--text); background: var(--surface-2); }
   }
@@ -91,7 +93,14 @@ main { flex: 1; }
   .row { gap: 16px; }
 }
 
-@media (max-width: 920px) {
+/* Signed-in users get ten links: tighten them on narrow desktops so none wraps. */
+@media (min-width: 1041px) and (max-width: 1240px) {
+  .nav { gap: 14px; }
+  .links { gap: 0; }
+  .links a:not(.btn) { padding: 6px 8px; font-size: 0.88rem; }
+}
+
+@media (max-width: 1040px) {
   .burger { display: grid; }
   .desktop-actions { display: none; }
   .links {

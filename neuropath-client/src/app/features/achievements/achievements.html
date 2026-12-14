@@ -1,0 +1,138 @@
+<div class="container page">
+  <div class="page-header">
+    <div>
+      <h1>Achievements</h1>
+      <p>Every badge you can earn, and how close you are to the next one.</p>
+    </div>
+    <a routerLink="/games" class="btn btn-primary">Keep training</a>
+  </div>
+
+  @if (overview.error()) {
+    <app-api-error [error]="overview.error()" (retry)="overview.reload()" />
+  }
+
+  @if (overview.isLoading() && !overview.hasValue()) {
+    <div class="summary">
+      <div class="skeleton" style="min-height: 104px"></div>
+      <div class="skeleton" style="min-height: 104px"></div>
+      <div class="skeleton" style="min-height: 104px"></div>
+    </div>
+    <div class="grid">
+      @for (i of [1, 2, 3, 4, 5, 6]; track i) {
+        <div class="skeleton" style="min-height: 180px"></div>
+      }
+    </div>
+  } @else if (overview.hasValue()) {
+    @let o = overview.value();
+
+    <!-- Summary -->
+    <div class="summary">
+      <div class="card stat">
+        <span class="label">Earned</span>
+        <span class="value">{{ o.earnedCount }}<span class="of"> / {{ o.totalCount }}</span></span>
+        <div class="progress" role="progressbar" aria-label="Achievements earned" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="(overall() * 100 | number: '1.0-0')">
+          <span [style.width.%]="overall() * 100"></span>
+        </div>
+      </div>
+      <div class="card stat">
+        <span class="label">Bonus points from achievements</span>
+        <span class="value">{{ o.bonusPointsEarned | number }}</span>
+      </div>
+      <div class="card stat next">
+        <span class="label">Closest to unlock</span>
+        @if (nextUp(); as n) {
+          <span class="next-name">{{ n.name }}</span>
+          <div class="row tight">
+            <div class="progress grow"><span [style.width.%]="n.progress * 100"></span></div>
+            <span class="mono small">{{ n.progress | percent }}</span>
+          </div>
+        } @else if (o.totalCount) {
+          <span class="next-name">All unlocked</span>
+          <span class="muted small">You have every achievement you can see. Impressive.</span>
+        } @else {
+          <span class="muted small">Nothing to unlock yet.</span>
+        }
+      </div>
+    </div>
+
+    @if (o.achievements.length) {
+      <div class="tabs" role="tablist" aria-label="Filter achievements">
+        @for (f of filters; track f.value) {
+          <button type="button" role="tab" [class.active]="filter() === f.value" [attr.aria-selected]="filter() === f.value" (click)="filter.set(f.value)">
+            {{ f.label }} <span class="count">{{ count(f.value) }}</span>
+          </button>
+        }
+      </div>
+
+      @if (list().length) {
+        <ul class="grid achievements" role="list">
+          @for (a of list(); track a.id) {
+            <li class="card achievement" [class.earned]="a.isEarned" [attr.data-tier]="a.tier.toLowerCase()">
+              <div class="top">
+                <span class="medal" [attr.aria-label]="a.isEarned ? 'Earned' : 'Locked'" role="img">
+                  <app-icon [name]="a.isEarned ? 'trophy' : 'lock'" [size]="22" />
+                </span>
+                <div class="title">
+                  <h3>{{ a.name }}</h3>
+                  <div class="row tight">
+                    <span class="badge tier">{{ a.tier }}</span>
+                    @if (a.bonusPoints) { <span class="muted small mono">+{{ a.bonusPoints | number }} pts</span> }
+                    @if (a.isSecret) { <span class="badge badge-warning">Secret</span> }
+                  </div>
+                </div>
+              </div>
+
+              <p class="desc">{{ a.description }}</p>
+
+              @if (a.isEarned) {
+                <p class="earned-on"><app-icon name="check" [size]="16" /> Earned {{ a.earnedAt | date: 'mediumDate' }}</p>
+              } @else {
+                @if (a.requirements.length) {
+                  <ul class="reqs" role="list">
+                    @for (r of a.requirements; track r.kind) {
+                      <li [class.met]="r.isMet">
+                        <div class="row tight req-head">
+                          <span class="small">{{ label(r) }}</span>
+                          <span class="spacer"></span>
+                          <span class="mono small">{{ r.current | number }} / {{ r.required | number }}</span>
+                        </div>
+                        <div class="progress" role="progressbar" [attr.aria-label]="label(r) + ': ' + r.current + ' of ' + r.required + ' ' + unit(r)" aria-valuemin="0" [attr.aria-valuemax]="r.required" [attr.aria-valuenow]="r.current">
+                          <span [style.width.%]="share(r)"></span>
+                        </div>
+                      </li>
+                    }
+                  </ul>
+                } @else {
+                  <p class="muted small">Unlocks on your next finished activity.</p>
+                }
+                @if (nextStep(a); as step) {
+                  <a [routerLink]="step.link" class="btn btn-sm go">{{ step.action }} <app-icon name="arrow" [size]="14" /></a>
+                }
+              }
+            </li>
+          }
+        </ul>
+      } @else {
+        <div class="empty">
+          @if (filter() === 'earned') {
+            No achievements earned yet. Finish a game or a quiz to get your first one.
+          } @else {
+            Nothing left in progress. You have earned every achievement you can see.
+          }
+        </div>
+      }
+    } @else if (!o.hiddenCount) {
+      <div class="empty">No achievements have been set up yet.</div>
+    }
+
+    @if (o.hiddenCount) {
+      <div class="secret">
+        <span class="medal"><app-icon name="star" [size]="20" /></span>
+        <div>
+          <strong>{{ o.hiddenCount }} secret {{ o.hiddenCount === 1 ? 'achievement' : 'achievements' }}</strong>
+          <p class="muted small">Hidden until you earn {{ o.hiddenCount === 1 ? 'it' : 'them' }}. Keep training to find out.</p>
+        </div>
+      </div>
+    }
+  }
+</div>

@@ -78,4 +78,73 @@ public class AchievementServiceTests : IDisposable
         Assert.DoesNotContain(await service.GetAllAsync(), a => a.Name == "Hidden");
         Assert.Contains(await service.GetAllAsync(includeSecret: true), a => a.Name == "Hidden");
     }
+
+    [Fact]
+    public async Task GetProgress_ReportsEarnedStateAndProgressPerRequirement()
+    {
+        await TestData.AddUserAsync(_database.Context, "player", totalPoints: 150);
+        await TestData.AddStreakAsync(_database.Context, "player", current: 3, lastActivity: DateTime.UtcNow);
+        var earned = await AddAchievementAsync(pointsRequired: 100, bonus: 20);
+        var combined = await AddAchievementAsync(pointsRequired: 300, streakRequired: 6);
+        await CreateService().CheckAndAwardAsync("player");
+
+        var overview = await CreateService().GetProgressAsync("player");
+
+        Assert.Equal(2, overview.TotalCount);
+        Assert.Equal(1, overview.EarnedCount);
+        Assert.Equal(20, overview.BonusPointsEarned);
+        Assert.Equal(0, overview.HiddenCount);
+
+        var first = overview.Achievements[0];
+        Assert.Equal(earned.Id, first.Id);
+        Assert.True(first.IsEarned);
+        Assert.NotNull(first.EarnedAt);
+        Assert.Equal(1d, first.Progress);
+
+        var locked = Assert.Single(overview.Achievements, a => a.Id == combined.Id);
+        Assert.False(locked.IsEarned);
+        Assert.Null(locked.EarnedAt);
+        // 170 points after the +20 bonus: 170/300 for points, 3/6 for the streak.
+        var points = Assert.Single(locked.Requirements, r => r.Kind == "points");
+        Assert.Equal(170, points.Current);
+        Assert.Equal(300, points.Required);
+        Assert.False(points.IsMet);
+        var streak = Assert.Single(locked.Requirements, r => r.Kind == "streak");
+        Assert.Equal(3, streak.Current);
+        Assert.Equal(6, streak.Required);
+        Assert.Equal(Math.Round((170d / 300 + 0.5) / 2, 4), locked.Progress);
+    }
+
+    [Fact]
+    public async Task GetProgress_CountsUnearnedSecretsWithoutListingThem()
+    {
+        await TestData.AddUserAsync(_database.Context, "player", totalPoints: 50);
+        var service = CreateService();
+        await service.CreateAsync(new CreateAchievementDto { Name = "Open", Description = "Shown", PointsRequired = 1_000 });
+        await service.CreateAsync(new CreateAchievementDto { Name = "Found", Description = "Secret, earned", PointsRequired = 10, IsSecret = true });
+        await service.CreateAsync(new CreateAchievementDto { Name = "Hidden", Description = "Secret, locked", PointsRequired = 5_000, IsSecret = true });
+        await CreateService().CheckAndAwardAsync("player");
+
+        var overview = await CreateService().GetProgressAsync("player");
+
+        Assert.Equal(3, overview.TotalCount);
+        Assert.Equal(1, overview.HiddenCount);
+        Assert.DoesNotContain(overview.Achievements, a => a.Name == "Hidden");
+        Assert.True(Assert.Single(overview.Achievements, a => a.Name == "Found").IsEarned);
+        Assert.False(Assert.Single(overview.Achievements, a => a.Name == "Open").IsEarned);
+    }
+
+    [Fact]
+    public async Task GetProgress_ForUserWithNoActivity_ShowsZeroProgress()
+    {
+        await TestData.AddUserAsync(_database.Context, "newbie");
+        await AddAchievementAsync(pointsRequired: 100);
+
+        var overview = await CreateService().GetProgressAsync("newbie");
+
+        var only = Assert.Single(overview.Achievements);
+        Assert.Equal(0, overview.EarnedCount);
+        Assert.Equal(0d, only.Progress);
+        Assert.Equal(0, Assert.Single(only.Requirements).Current);
+    }
 }

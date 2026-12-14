@@ -185,6 +185,7 @@ Interactive documentation is served at `/swagger` in the Development environment
 |---|---|---|
 | GET | `/api/achievements` | Anyone |
 | GET | `/api/achievements/mine` | Signed in |
+| GET | `/api/achievements/progress` | Signed in |
 | POST | `/api/achievements` | Admin |
 | PUT | `/api/achievements/{id}` | Admin |
 | DELETE | `/api/achievements/{id}` | Admin |

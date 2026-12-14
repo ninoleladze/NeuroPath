@@ -147,7 +147,11 @@
 
       <!-- Achievements -->
       <section class="card">
-        <h3 class="head">Recent achievements</h3>
+        <div class="row head">
+          <h3>Recent achievements</h3>
+          <span class="spacer"></span>
+          <a routerLink="/achievements" class="small">See all</a>
+        </div>
         @if (achievements.hasValue() && achievements.value().length) {
           <div class="achievements">
             @for (a of achievements.value().slice(0, 6); track a.achievementId) {
@@ -158,7 +162,7 @@
             }
           </div>
         } @else {
-          <p class="muted small">Keep training to unlock your first achievement.</p>
+          <p class="muted small">Keep training to unlock your first achievement. <a routerLink="/achievements">See what you can earn</a>.</p>
         }
       </section>
     </div>

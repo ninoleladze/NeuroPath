@@ -311,6 +311,39 @@ export interface UserAchievement {
   earnedAt: string;
 }
 
+export type AchievementRequirementKind = 'points' | 'exercises' | 'streak' | 'quizzes' | 'courses';
+
+export interface AchievementRequirement {
+  kind: AchievementRequirementKind;
+  current: number;
+  required: number;
+  isMet: boolean;
+}
+
+export interface AchievementProgress {
+  id: number;
+  name: string;
+  description: string;
+  iconUrl: string | null;
+  tier: string;
+  bonusPoints: number;
+  isSecret: boolean;
+  isEarned: boolean;
+  earnedAt: string | null;
+  /** 0–1 */
+  progress: number;
+  requirements: AchievementRequirement[];
+}
+
+export interface AchievementOverview {
+  earnedCount: number;
+  totalCount: number;
+  bonusPointsEarned: number;
+  /** Secret achievements not earned yet (not listed). */
+  hiddenCount: number;
+  achievements: AchievementProgress[];
+}
+
 // ---- Bonus (daily spin, login calendar, combo, chests) ----
 export type SpinPrizeKind = 'points' | 'freeze' | 'boost';
 export type ChestRarity = 'Common' | 'Rare' | 'Epic' | 'Legendary';

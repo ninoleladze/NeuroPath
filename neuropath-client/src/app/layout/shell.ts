@@ -5,10 +5,11 @@ import { filter } from 'rxjs';
 import { AuthService } from '../core/auth.service';
 import { ThemeService } from '../core/theme.service';
 import { BonusStore } from '../core/bonus.store';
+import { NotificationBell } from './notification-bell';
 
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, NotificationBell],
   templateUrl: './shell.html',
   styleUrl: './shell.scss',
 })

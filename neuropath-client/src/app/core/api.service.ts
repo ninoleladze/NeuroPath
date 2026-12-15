@@ -43,6 +43,10 @@ export class ApiService {
     return firstValueFrom(this.http.get<T>(this.url(path, query)));
   }
 
+  delete<T>(path: string): Promise<T> {
+    return firstValueFrom(this.http.delete<T>(this.url(path)));
+  }
+
   // ---- Training ----
   /** Returns today's open training session, starting a new one when needed. */
   async openSession(): Promise<DailySession> {

@@ -5,6 +5,7 @@ import { ApiService } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
 import { BrainArea, DailyTip } from '../../core/models';
 import { Icon } from '../../shared/icon';
+import { GAME_COUNT } from '../games/games';
 
 @Component({
   selector: 'app-landing',
@@ -20,6 +21,8 @@ export class Landing {
   protected readonly areas = httpResource<BrainArea[]>(() => this.api.url('/api/brain-areas'));
   protected readonly tip = httpResource<DailyTip>(() => this.api.url('/api/daily-tips/today'));
 
+  protected readonly gameCount = GAME_COUNT;
+
   protected readonly previewBars = [
     { name: 'Memory', value: 72 },
     { name: 'Attention', value: 64 },
@@ -27,7 +30,7 @@ export class Landing {
   ];
 
   protected readonly features = [
-    { icon: 'gamepad', title: 'Brain games', text: 'Eight timed, auto-scored games for memory, attention, logic, language and speed.' },
+    { icon: 'gamepad', title: 'Brain games', text: `${GAME_COUNT} timed, auto-scored games for memory, attention, logic, language and speed.` },
     { icon: 'book', title: 'Guided courses', text: 'Step-by-step lessons that build real cognitive skills, with progress you can see.' },
     { icon: 'quiz', title: 'Quizzes', text: 'Timed quizzes with instant feedback and explanations for every answer.' },
     { icon: 'flame', title: 'Streaks & points', text: 'Daily sessions keep your streak alive; points unlock achievements and shop items.' },

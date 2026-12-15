@@ -17,8 +17,8 @@
         }
       </div>
       <dl class="facts">
-        <div><dt class="mono">8</dt><dd>brain games</dd></div>
-        <div><dt class="mono">8</dt><dd>brain areas</dd></div>
+        <div><dt class="mono">{{ gameCount }}</dt><dd>brain games</dd></div>
+        <div><dt class="mono">{{ areas.value()?.length || 8 }}</dt><dd>brain areas</dd></div>
         <div><dt class="mono">60s</dt><dd>per game</dd></div>
       </dl>
     </div>

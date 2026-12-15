@@ -137,3 +137,10 @@ main { flex: 1; }
 @media (prefers-reduced-motion: reduce) { .dot { animation: none; } }
 .burger { position: relative; }
 .burger-dot { position: absolute; top: 6px; right: 6px; width: 8px; height: 8px; border-radius: 50%; background: #f59e0b; }
+
+/* The notification bell takes ~50px of the action area: keep the links a bit tighter on every desktop width. */
+@media (min-width: 1241px) {
+  .nav { gap: 16px; }
+  .links { gap: 2px; }
+  .links a:not(.btn) { padding: 6px 9px; }
+}

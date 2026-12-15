@@ -465,3 +465,28 @@ export interface MoodStats {
   mostCommonMood: MoodType | null;
   physicalActivityDays: number;
 }
+
+// ---- Notifications ----
+export type NotificationType =
+  | 'AchievementUnlocked'
+  | 'StreakReminder'
+  | 'ChallengeStarted'
+  | 'NewArticle'
+  | 'LevelUp'
+  | 'FriendRequest'
+  | 'TeamInvite'
+  | 'MessageReceived'
+  | 'RewardEarned'
+  | 'CertificateEarned'
+  | 'EmailVerified';
+
+export interface AppNotification {
+  id: number;
+  title: string;
+  message: string;
+  type: NotificationType | string;
+  isRead: boolean;
+  createdAt: string;
+  referenceId: number | null;
+  referenceType: string | null;
+}

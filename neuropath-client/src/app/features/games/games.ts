@@ -93,6 +93,9 @@ const GAMES_BY_TITLE: Record<string, GameInfo> = {
   },
 };
 
+/** How many games the client can play; shown on the landing page. */
+export const GAME_COUNT = Object.keys(GAMES_BY_TITLE).length;
+
 export function gameFor(exerciseTitle: string): GameInfo | null {
   return GAMES_BY_TITLE[exerciseTitle] ?? null;
 }

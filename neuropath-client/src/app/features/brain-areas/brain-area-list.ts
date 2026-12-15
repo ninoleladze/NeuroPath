@@ -26,10 +26,17 @@ import { ApiError } from '../../shared/api-error';
       } @else if (areas.hasValue()) {
         <div class="grid">
           @for (area of areas.value(); track area.id) {
-            <a class="card" [routerLink]="['/brain-areas', area.id]">
-              <div class="area-icon" [style.background]="area.color || 'var(--primary)'">{{ area.name.charAt(0) }}</div>
+            <a class="card hoverable area-card" [routerLink]="['/brain-areas', area.id]">
+              <div class="area-icon" aria-hidden="true" [style.background]="area.color || 'var(--primary)'">{{ area.name.charAt(0) }}</div>
               <h3>{{ area.name }}</h3>
               <p>{{ area.description }}</p>
+              <div class="card-meta">
+                @if (area.exerciseCount > 0) {
+                  <span class="badge badge-primary">{{ area.exerciseCount }} {{ area.exerciseCount === 1 ? 'exercise' : 'exercises' }}</span>
+                } @else {
+                  <span class="badge">Exercises coming soon</span>
+                }
+              </div>
             </a>
           }
         </div>
@@ -37,6 +44,8 @@ import { ApiError } from '../../shared/api-error';
     </div>
   `,
   styles: `
+    .area-card { display: flex; flex-direction: column; }
+    .area-card .card-meta { margin-top: auto; padding-top: 12px; }
     .area-icon {
       display: grid;
       place-items: center;

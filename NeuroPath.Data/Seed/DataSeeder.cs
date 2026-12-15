@@ -198,6 +198,71 @@ public static class DataSeeder
 
         await EnsureGameExercisesAsync(db);
         await EnsureQuizzesAsync(db);
+        await EnsureBrainAreaContentAsync(db);
+    }
+
+    /// <summary>
+    /// Fills the brain-area pages: adds missing brain regions, a scientific description where none is set,
+    /// and links each area to its cognitive skills, neurotransmitters and regions. Each kind of link is only
+    /// added to an area that has none yet, so content edited by admins is never overwritten or duplicated.
+    /// </summary>
+    private static async Task EnsureBrainAreaContentAsync(NeuroPathDbContext db)
+    {
+        var knownRegions = (await db.BrainRegions.Select(r => r.Name).ToListAsync()).ToHashSet();
+        foreach (var r in BrainAreaContentSeed.Regions.Where(r => !knownRegions.Contains(r.Name)))
+            db.BrainRegions.Add(new BrainRegion { Name = r.Name, LatinName = r.LatinName, Description = r.Description, Functions = r.Functions });
+
+        var formulas = BrainAreaContentSeed.Formulas.ToDictionary(f => f.Name, f => f.Formula);
+        foreach (var n in await db.Neurotransmitters.Where(n => n.ChemicalFormula == null || n.ChemicalFormula == "").ToListAsync())
+        {
+            if (formulas.TryGetValue(n.Name, out var formula)) n.ChemicalFormula = formula;
+        }
+        await db.SaveChangesAsync();
+
+        var areas = await db.BrainAreas
+            .Include(a => a.CognitiveSkillBrainAreas)
+            .Include(a => a.BrainAreaNeurotransmitters)
+            .Include(a => a.BrainRegionBrainAreas)
+            .AsSplitQuery()
+            .ToListAsync();
+        var skills = (await db.CognitiveSkills.Select(s => new { s.Name, s.Id }).ToListAsync())
+            .GroupBy(s => s.Name).ToDictionary(g => g.Key, g => g.Min(s => s.Id));
+        var neurotransmitters = (await db.Neurotransmitters.Select(n => new { n.Name, n.Id }).ToListAsync())
+            .GroupBy(n => n.Name).ToDictionary(g => g.Key, g => g.Min(n => n.Id));
+        var regions = (await db.BrainRegions.Select(r => new { r.Name, r.Id }).ToListAsync())
+            .GroupBy(r => r.Name).ToDictionary(g => g.Key, g => g.Min(r => r.Id));
+
+        foreach (var spec in BrainAreaContentSeed.Areas)
+        {
+            var area = areas.FirstOrDefault(a => a.Name == spec.Name);
+            if (area == null) continue;
+
+            if (string.IsNullOrWhiteSpace(area.ScientificDescription))
+                area.ScientificDescription = spec.ScientificDescription;
+
+            if (area.CognitiveSkillBrainAreas.Count == 0)
+            {
+                foreach (var (skill, contribution) in spec.Skills)
+                    if (skills.TryGetValue(skill, out var skillId))
+                        area.CognitiveSkillBrainAreas.Add(new CognitiveSkillBrainArea { CognitiveSkillId = skillId, Contribution = contribution });
+            }
+
+            if (area.BrainAreaNeurotransmitters.Count == 0)
+            {
+                foreach (var (name, role) in spec.Neurotransmitters)
+                    if (neurotransmitters.TryGetValue(name, out var ntId))
+                        area.BrainAreaNeurotransmitters.Add(new BrainAreaNeurotransmitter { NeurotransmitterId = ntId, Role = role });
+            }
+
+            if (area.BrainRegionBrainAreas.Count == 0)
+            {
+                foreach (var (region, strength) in spec.Regions)
+                    if (regions.TryGetValue(region, out var regionId))
+                        area.BrainRegionBrainAreas.Add(new BrainRegionBrainArea { BrainRegionId = regionId, ConnectionStrength = strength });
+            }
+        }
+
+        await db.SaveChangesAsync();
     }
 
     private sealed record GameExerciseSpec(

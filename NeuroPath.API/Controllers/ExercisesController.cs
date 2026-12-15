@@ -15,8 +15,8 @@ public class ExercisesController : ApiControllerBase
 
     [HttpGet]
     [AllowAnonymous]
-    public async Task<ActionResult<List<ExerciseDto>>> GetAll([FromQuery] int page = 1, [FromQuery] int pageSize = 20)
-        => Ok(await _exercises.GetAllAsync(page, pageSize));
+    public async Task<ActionResult<List<ExerciseDto>>> GetAll([FromQuery] int page = 1, [FromQuery] int pageSize = 20, [FromQuery] int? brainAreaId = null)
+        => Ok(await _exercises.GetAllAsync(page, pageSize, brainAreaId));
 
     [HttpGet("{id:int}")]
     [AllowAnonymous]

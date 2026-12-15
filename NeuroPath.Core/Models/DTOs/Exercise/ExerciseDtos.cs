@@ -14,6 +14,8 @@ public class ExerciseDto
     public bool IsPremium { get; set; }
     public decimal AverageRating { get; set; }
     public int TotalCompletions { get; set; }
+    /// <summary>Brain areas this exercise trains, primary area first.</summary>
+    public List<ExerciseBrainAreaInfo> BrainAreas { get; set; } = new();
 }
 
 public class ExerciseDetailDto : ExerciseDto
@@ -23,7 +25,6 @@ public class ExerciseDetailDto : ExerciseDto
     public int ExerciseCategoryId { get; set; }
     public int DifficultyLevelId { get; set; }
     public List<ExerciseHintDto> Hints { get; set; } = new();
-    public List<ExerciseBrainAreaInfo> BrainAreas { get; set; } = new();
 }
 
 public class CreateExerciseDto

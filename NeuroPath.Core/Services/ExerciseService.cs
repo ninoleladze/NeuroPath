@@ -21,12 +21,26 @@ public class ExerciseService : IExerciseService
         _cache = cache;
     }
 
-    public async Task<List<ExerciseDto>> GetAllAsync(int page = 1, int pageSize = 20)
+    public async Task<List<ExerciseDto>> GetAllAsync(int page = 1, int pageSize = 20, int? brainAreaId = null)
     {
         var (skip, take) = Paging.Normalize(page, pageSize);
-        return await _db.Exercises.AsNoTracking()
-            .Where(e => e.IsActive)
-            .OrderBy(e => e.Title)
+        var query = _db.Exercises.AsNoTracking().Where(e => e.IsActive);
+
+        IOrderedQueryable<Exercise> ordered;
+        if (brainAreaId is int areaId)
+        {
+            ordered = query
+                .Where(e => e.ExerciseBrainAreas.Any(b => b.BrainAreaId == areaId))
+                .OrderByDescending(e => e.ExerciseBrainAreas.Any(b => b.BrainAreaId == areaId && b.IsPrimary))
+                .ThenByDescending(e => e.ExerciseBrainAreas.Where(b => b.BrainAreaId == areaId).Select(b => b.ImpactLevel).FirstOrDefault())
+                .ThenBy(e => e.Title).ThenBy(e => e.Id);
+        }
+        else
+        {
+            ordered = query.OrderBy(e => e.Title).ThenBy(e => e.Id);
+        }
+
+        return await ordered
             .Skip(skip).Take(take)
             .Select(e => new ExerciseDto
             {
@@ -41,8 +55,18 @@ public class ExerciseService : IExerciseService
                 IsActive = e.IsActive,
                 IsPremium = e.IsPremium,
                 AverageRating = e.AverageRating,
-                TotalCompletions = e.TotalCompletions
+                TotalCompletions = e.TotalCompletions,
+                BrainAreas = e.ExerciseBrainAreas
+                    .OrderByDescending(b => b.IsPrimary).ThenByDescending(b => b.ImpactLevel)
+                    .Select(b => new ExerciseBrainAreaInfo
+                    {
+                        BrainAreaId = b.BrainAreaId,
+                        BrainAreaName = b.BrainArea.Name,
+                        ImpactLevel = b.ImpactLevel,
+                        IsPrimary = b.IsPrimary
+                    }).ToList()
             })
+            .AsSplitQuery()
             .ToListAsync();
     }
 
@@ -74,7 +98,7 @@ public class ExerciseService : IExerciseService
                     HintOrder = h.HintOrder,
                     PointPenalty = h.PointPenalty
                 }).ToList(),
-                BrainAreas = e.ExerciseBrainAreas.Select(b => new ExerciseBrainAreaInfo
+                BrainAreas = e.ExerciseBrainAreas.OrderByDescending(b => b.IsPrimary).ThenByDescending(b => b.ImpactLevel).Select(b => new ExerciseBrainAreaInfo
                 {
                     BrainAreaId = b.BrainAreaId,
                     BrainAreaName = b.BrainArea.Name,
@@ -92,6 +116,7 @@ public class ExerciseService : IExerciseService
         Apply(exercise, dto);
         _db.Exercises.Add(exercise);
         await _db.SaveChangesAsync();
+        _cache.Remove(BrainAreaService.CacheKey);
         return await ToDtoAsync(exercise.Id);
     }
 
@@ -104,6 +129,7 @@ public class ExerciseService : IExerciseService
         Apply(exercise, dto);
         exercise.UpdatedAt = DateTime.UtcNow;
         await _db.SaveChangesAsync();
+        _cache.Remove(BrainAreaService.CacheKey);
         return await ToDtoAsync(exercise.Id);
     }
 
@@ -115,6 +141,7 @@ public class ExerciseService : IExerciseService
         exercise.IsActive = false;
         exercise.UpdatedAt = DateTime.UtcNow;
         await _db.SaveChangesAsync();
+        _cache.Remove(BrainAreaService.CacheKey);
         return true;
     }
 

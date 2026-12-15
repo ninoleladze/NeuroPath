@@ -42,9 +42,12 @@ export class Dashboard {
     this.sessions.hasValue() ? this.sessions.value().find((s) => s.status === 'InProgress') ?? null : null,
   );
   protected readonly currentStreak = computed(() => (this.streak.hasValue() ? this.streak.value().currentStreak : 0));
+  /** Based on the device's local time; after midnight it is still "evening" until 5 am. */
   protected readonly greeting = (() => {
     const h = new Date().getHours();
-    return h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
+    if (h >= 5 && h < 12) return 'Good morning';
+    if (h >= 12 && h < 18) return 'Good afternoon';
+    return 'Good evening';
   })();
 
   protected readonly finishing = signal(false);

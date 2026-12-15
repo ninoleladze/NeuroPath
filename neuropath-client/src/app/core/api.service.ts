@@ -4,9 +4,11 @@ import { firstValueFrom } from 'rxjs';
 import { environment } from '../../environments/environment';
 import {
   CourseProgress,
+  CreateMoodLog,
   DailySession,
   ExerciseLogRequest,
   ExerciseLogResult,
+  MoodLog,
   QuizResult,
   QuizStart,
   QuizSubmit,
@@ -39,12 +41,12 @@ export class ApiService {
     return firstValueFrom(this.http.put<T>(this.url(path), body));
   }
 
-  get<T>(path: string, query?: Record<string, string | number | boolean>): Promise<T> {
-    return firstValueFrom(this.http.get<T>(this.url(path, query)));
-  }
-
   delete<T>(path: string): Promise<T> {
     return firstValueFrom(this.http.delete<T>(this.url(path)));
+  }
+
+  get<T>(path: string, query?: Record<string, string | number | boolean>): Promise<T> {
+    return firstValueFrom(this.http.get<T>(this.url(path, query)));
   }
 
   // ---- Training ----
@@ -77,6 +79,15 @@ export class ApiService {
 
   submitQuiz(submission: QuizSubmit) {
     return this.post<QuizResult>('/api/quizzes/submit', submission);
+  }
+
+  // ---- Mood journal ----
+  logMood(entry: CreateMoodLog) {
+    return this.post<MoodLog>('/api/mood-logs', entry);
+  }
+
+  deleteMoodLog(id: number) {
+    return this.delete<void>(`/api/mood-logs/${id}`);
   }
 
   // ---- Profile ----

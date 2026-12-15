@@ -4,7 +4,10 @@
       <h1>{{ greeting }}, {{ auth.user()?.userName }}</h1>
       <p>Here's how your brain training is going.</p>
     </div>
-    <a routerLink="/exercises" class="btn btn-primary">Start an exercise</a>
+    <div class="row">
+      <a routerLink="/journal" class="btn">Log your mood</a>
+      <a routerLink="/exercises" class="btn btn-primary">Start an exercise</a>
+    </div>
   </div>
 
   @if (bonus.status.hasValue() && bonus.freebies()) {

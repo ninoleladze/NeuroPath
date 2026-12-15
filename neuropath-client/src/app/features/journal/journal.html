@@ -1,0 +1,218 @@
+<div class="container page">
+  <div class="page-header">
+    <div>
+      <h1>Mood journal</h1>
+      <p>A one-minute daily check-in. Sleep, stress and energy shape how well you train.</p>
+    </div>
+    @if (loggedToday()) {
+      <span class="badge badge-success">Checked in today</span>
+    }
+  </div>
+
+  <div class="layout">
+    <!-- Check-in form -->
+    <section class="card" aria-labelledby="checkin-title">
+      <h2 id="checkin-title">How are you feeling?</h2>
+      <form class="form" [formGroup]="form" (ngSubmit)="save()">
+        <fieldset class="moods" [class.invalid]="form.controls.moodBefore.invalid && form.controls.moodBefore.touched">
+          <legend class="sr-only">Mood</legend>
+          @for (m of moods; track m.value) {
+            <label class="mood" [class.selected]="form.controls.moodBefore.value === m.value">
+              <input type="radio" formControlName="moodBefore" [value]="m.value" />
+              <span class="emoji" aria-hidden="true">{{ m.emoji }}</span>
+              <span class="small">{{ m.label }}</span>
+            </label>
+          }
+        </fieldset>
+        @if (form.controls.moodBefore.invalid && form.controls.moodBefore.touched) {
+          <span class="error small" role="alert">Pick the mood that fits best.</span>
+        }
+
+        <div class="field">
+          <label for="energy">Energy <span class="level">{{ form.controls.energyLevel.value }}/10</span></label>
+          <input id="energy" type="range" min="1" max="10" step="1" formControlName="energyLevel" />
+        </div>
+        <div class="field">
+          <label for="focus">Focus <span class="level">{{ form.controls.focusLevel.value }}/10</span></label>
+          <input id="focus" type="range" min="1" max="10" step="1" formControlName="focusLevel" />
+        </div>
+        <div class="field">
+          <label for="stress">Stress <span class="level">{{ form.controls.stressLevel.value }}/10</span></label>
+          <input id="stress" type="range" min="1" max="10" step="1" formControlName="stressLevel" aria-describedby="stress-hint" />
+          <span id="stress-hint" class="hint">1 = completely calm, 10 = very stressed</span>
+        </div>
+
+        <div class="form-3">
+          <div class="field">
+            <label for="sleep">Sleep (hours)</label>
+            <input id="sleep" class="input" type="number" inputmode="decimal" min="0" max="24" step="0.5" formControlName="sleepHours" placeholder="7.5" />
+          </div>
+          <div class="field">
+            <label for="sleepQuality">Sleep quality (1–10)</label>
+            <input id="sleepQuality" class="input" type="number" inputmode="numeric" min="1" max="10" step="1" formControlName="sleepQuality" placeholder="7" />
+          </div>
+          <div class="field">
+            <label for="water">Water (litres)</label>
+            <input id="water" class="input" type="number" inputmode="decimal" min="0" max="15" step="0.25" formControlName="waterIntakeLiters" placeholder="2" />
+          </div>
+        </div>
+
+        <label class="check">
+          <input type="checkbox" formControlName="physicalActivity" />
+          <span>I was physically active today</span>
+        </label>
+
+        <div class="field">
+          <label for="notes">Notes <span class="hint">(optional)</span></label>
+          <textarea id="notes" class="input" formControlName="notes" maxlength="1000" placeholder="Anything that affected your day?"></textarea>
+        </div>
+
+        @if (error()) {
+          <div class="alert alert-error" role="alert">{{ error() }}</div>
+        }
+        @if (saved()) {
+          <div class="alert alert-success" role="status">Check-in saved. Nice work looking after yourself.</div>
+        }
+        <div class="row">
+          <button class="btn btn-primary" type="submit" [disabled]="saving()">
+            {{ saving() ? 'Saving…' : 'Save check-in' }}
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <div class="stack">
+      <!-- 30-day stats -->
+      <section class="card" aria-labelledby="stats-title">
+        <div class="row">
+          <h2 id="stats-title">Last 30 days</h2>
+          <span class="spacer"></span>
+          @if (stats.hasValue()) {
+            <span class="badge">{{ stats.value().totalLogs }} check-ins</span>
+          }
+        </div>
+        @if (stats.error()) {
+          <app-api-error [error]="stats.error()" (retry)="stats.reload()" />
+        } @else if (stats.hasValue()) {
+          @let s = stats.value();
+          @if (s.totalLogs) {
+            <div class="stats">
+              <div class="stat">
+                <span class="label">Usual mood</span>
+                <span class="value">{{ mood(s.mostCommonMood).emoji }} <small>{{ mood(s.mostCommonMood).label }}</small></span>
+              </div>
+              <div class="stat">
+                <span class="label">Average sleep</span>
+                <span class="value">{{ s.averageSleep ? (s.averageSleep | number: '1.0-1') : '–' }} <small>h</small></span>
+              </div>
+              <div class="stat">
+                <span class="label">Active days</span>
+                <span class="value">{{ s.physicalActivityDays }}</span>
+              </div>
+            </div>
+            <div class="meters">
+              <div class="meter">
+                <span class="small">Energy</span>
+                <div class="progress" role="img" [attr.aria-label]="'Average energy ' + s.averageEnergy + ' of 10'"><span [style.width.%]="s.averageEnergy * 10"></span></div>
+                <span class="small mono">{{ s.averageEnergy | number: '1.0-1' }}</span>
+              </div>
+              <div class="meter">
+                <span class="small">Focus</span>
+                <div class="progress" role="img" [attr.aria-label]="'Average focus ' + s.averageFocus + ' of 10'"><span [style.width.%]="s.averageFocus * 10"></span></div>
+                <span class="small mono">{{ s.averageFocus | number: '1.0-1' }}</span>
+              </div>
+              <div class="meter stress">
+                <span class="small">Stress</span>
+                <div class="progress" role="img" [attr.aria-label]="'Average stress ' + s.averageStress + ' of 10'"><span [style.width.%]="s.averageStress * 10"></span></div>
+                <span class="small mono">{{ s.averageStress | number: '1.0-1' }}</span>
+              </div>
+            </div>
+          } @else {
+            <p class="muted small">Your averages appear here after your first check-in.</p>
+          }
+        } @else {
+          <div class="skeleton" style="min-height: 140px"></div>
+        }
+      </section>
+
+      <!-- Trend -->
+      @if (trend().length > 1) {
+        <section class="card" aria-labelledby="trend-title">
+          <h2 id="trend-title">Mood trend</h2>
+          <p class="muted small">Your last {{ trend().length }} check-ins, oldest on the left.</p>
+          <ol class="trend">
+            @for (t of trend(); track t.log.id) {
+              <li [title]="(when(t.log) | date: 'MMM d, HH:mm') + ' · ' + t.mood.label">
+                <span class="bar" [style.height.%]="t.mood.score * 20" [attr.data-score]="t.mood.score"></span>
+                <span class="sr-only">{{ when(t.log) | date: 'MMM d' }}: {{ t.mood.label }}</span>
+              </li>
+            }
+          </ol>
+        </section>
+      }
+    </div>
+  </div>
+
+  <!-- History -->
+  <section class="history" aria-labelledby="history-title">
+    <h2 id="history-title">History</h2>
+    @if (deleteError()) {
+      <div class="alert alert-error" role="alert">{{ deleteError() }}</div>
+    }
+    @if (logs.error()) {
+      <app-api-error [error]="logs.error()" (retry)="logs.reload()" />
+    } @else if (list().length) {
+      <ul class="entries">
+        @for (log of list(); track log.id) {
+          @let m = mood(log.moodBefore);
+          <li class="card entry">
+            <span class="emoji big" aria-hidden="true">{{ m.emoji }}</span>
+            <div class="body">
+              <div class="row">
+                <strong>{{ m.label }}</strong>
+                <span class="muted small">{{ when(log) | date: 'EEE, MMM d · HH:mm' }}</span>
+              </div>
+              <div class="chips">
+                <span class="badge">Energy {{ log.energyLevel }}</span>
+                <span class="badge">Focus {{ log.focusLevel }}</span>
+                <span class="badge" [class.badge-warning]="log.stressLevel >= 7">Stress {{ log.stressLevel }}</span>
+                @if (log.sleepHours !== null) {
+                  <span class="badge">Sleep {{ log.sleepHours | number: '1.0-1' }} h@if (log.sleepQuality) { · {{ log.sleepQuality }}/10 }</span>
+                }
+                @if (log.waterIntakeLiters !== null) {
+                  <span class="badge">Water {{ log.waterIntakeLiters | number: '1.0-2' }} l</span>
+                }
+                @if (log.physicalActivity) {
+                  <span class="badge badge-success">Active</span>
+                }
+              </div>
+              @if (log.notes) {
+                <p class="notes pre-line">{{ log.notes }}</p>
+              }
+            </div>
+            <button
+              type="button"
+              class="btn btn-sm btn-ghost delete"
+              (click)="remove(log)"
+              [disabled]="deletingId() === log.id"
+              [attr.aria-label]="'Delete check-in from ' + (when(log) | date: 'MMM d')"
+            >
+              {{ deletingId() === log.id ? 'Deleting…' : 'Delete' }}
+            </button>
+          </li>
+        }
+      </ul>
+      @if (canLoadMore()) {
+        <div class="center">
+          <button type="button" class="btn" (click)="loadMore()" [disabled]="logs.isLoading()">
+            {{ logs.isLoading() ? 'Loading…' : 'Show older check-ins' }}
+          </button>
+        </div>
+      }
+    } @else if (logs.isLoading()) {
+      <div class="skeleton"></div>
+    } @else {
+      <div class="empty">No check-ins yet. Your first one takes less than a minute.</div>
+    }
+  </section>
+</div>

@@ -31,6 +31,7 @@ export const routes: Routes = [
       // Signed-in area
       { path: 'dashboard', title: 'Dashboard · NeuroPath', canActivate: [authGuard], loadComponent: () => import('./features/dashboard/dashboard').then((m) => m.Dashboard) },
       { path: 'bonus', title: 'Daily bonus · NeuroPath', canActivate: [authGuard], loadComponent: () => import('./features/bonus/bonus-page').then((m) => m.BonusPage) },
+      { path: 'journal', title: 'Mood journal · NeuroPath', canActivate: [authGuard], loadComponent: () => import('./features/journal/journal').then((m) => m.Journal) },
       { path: 'quizzes/:id', title: 'Quiz · NeuroPath', canActivate: [authGuard], loadComponent: () => import('./features/quizzes/quiz-play').then((m) => m.QuizPlay) },
       { path: 'profile', title: 'Profile · NeuroPath', canActivate: [authGuard], loadComponent: () => import('./features/profile/profile').then((m) => m.Profile) },
 

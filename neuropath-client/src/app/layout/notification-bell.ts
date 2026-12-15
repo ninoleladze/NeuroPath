@@ -17,7 +17,7 @@ const LINKS: Record<string, string> = {
   CertificateEarned: '/courses',
   LevelUp: '/dashboard',
   RewardEarned: '/bonus',
-  StreakReminder: '/exercises',
+  StreakReminder: '/games',
   EmailVerified: '/profile',
 };
 

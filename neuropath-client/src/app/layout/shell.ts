@@ -23,7 +23,6 @@ export class Shell {
   protected readonly links = [
     { path: '/games', label: 'Games' },
     { path: '/brain-areas', label: 'Brain areas' },
-    { path: '/exercises', label: 'Exercises' },
     { path: '/courses', label: 'Courses' },
     { path: '/quizzes', label: 'Quizzes' },
     { path: '/leaderboard', label: 'Leaderboard' },

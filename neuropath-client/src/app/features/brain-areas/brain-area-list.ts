@@ -32,9 +32,9 @@ import { ApiError } from '../../shared/api-error';
               <p>{{ area.description }}</p>
               <div class="card-meta">
                 @if (area.exerciseCount > 0) {
-                  <span class="badge badge-primary">{{ area.exerciseCount }} {{ area.exerciseCount === 1 ? 'exercise' : 'exercises' }}</span>
+                  <span class="badge badge-primary">{{ area.exerciseCount }} {{ area.exerciseCount === 1 ? 'game' : 'games' }}</span>
                 } @else {
-                  <span class="badge">Exercises coming soon</span>
+                  <span class="badge">Games coming soon</span>
                 }
               </div>
             </a>

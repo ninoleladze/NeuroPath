@@ -25,6 +25,9 @@
     </div>
 
     <div class="actions">
+      @if (auth.isLoggedIn()) {
+        <app-notification-bell />
+      }
       <button
         type="button"
         class="icon-btn"

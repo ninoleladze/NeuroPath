@@ -49,4 +49,58 @@ public class DataSeederTests
         Assert.All(quizzes.SelectMany(q => q.Questions), x => Assert.Single(x.Answers, a => a.IsCorrect));
         Assert.True(quizzes.SelectMany(q => q.Questions).Select(x => x.Answers.Single(a => a.IsCorrect).OrderIndex).Distinct().Count() > 1);
     }
+
+    [Fact]
+    public async Task Seed_FillsEveryBrainAreaPage_WithoutOverwritingAdminEdits()
+    {
+        using var database = new SqliteFileDatabase();
+        database.EnsureCreated();
+
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddDbContext<NeuroPathDbContext>(o => o.UseSqlite(database.ConnectionString));
+        services.AddIdentityCore<User>().AddRoles<Role>().AddEntityFrameworkStores<NeuroPathDbContext>();
+        await using var provider = services.BuildServiceProvider();
+
+        var options = new SeedOptions(ApplyMigrations: false, AdminEmail: null, AdminPassword: "Admin#Seed2026");
+        await provider.SeedAsync(options);
+        await provider.SeedAsync(options);
+
+        await using (var db = database.NewContext())
+        {
+            var areas = await db.BrainAreas
+                .Include(a => a.CognitiveSkillBrainAreas)
+                .Include(a => a.BrainAreaNeurotransmitters)
+                .Include(a => a.BrainRegionBrainAreas)
+                .ToListAsync();
+
+            Assert.Equal(8, areas.Count);
+            Assert.All(areas, a => Assert.False(string.IsNullOrWhiteSpace(a.ScientificDescription)));
+            Assert.All(areas, a => Assert.NotEmpty(a.CognitiveSkillBrainAreas));
+            Assert.All(areas, a => Assert.NotEmpty(a.BrainAreaNeurotransmitters));
+            Assert.All(areas, a => Assert.NotEmpty(a.BrainRegionBrainAreas));
+            Assert.All(areas.SelectMany(a => a.BrainAreaNeurotransmitters), l => Assert.False(string.IsNullOrWhiteSpace(l.Role)));
+
+            // Seeding twice adds every region once.
+            var regionNames = await db.BrainRegions.Select(r => r.Name).ToListAsync();
+            Assert.Equal(regionNames.Count, regionNames.Distinct().Count());
+            Assert.Contains("Hippocampus", regionNames);
+            Assert.Equal("C8H11NO2", (await db.Neurotransmitters.SingleAsync(n => n.Name == "Dopamine")).ChemicalFormula);
+
+            // An admin rewrites the text and keeps only one skill for Memory.
+            var memory = areas.Single(a => a.Name == "Memory");
+            memory.ScientificDescription = "Edited by an admin";
+            db.CognitiveSkillBrainAreas.RemoveRange(memory.CognitiveSkillBrainAreas.Skip(1));
+            await db.SaveChangesAsync();
+        }
+
+        await provider.SeedAsync(options);
+
+        await using (var db = database.NewContext())
+        {
+            var memory = await db.BrainAreas.Include(a => a.CognitiveSkillBrainAreas).SingleAsync(a => a.Name == "Memory");
+            Assert.Equal("Edited by an admin", memory.ScientificDescription);
+            Assert.Single(memory.CognitiveSkillBrainAreas);
+        }
+    }
 }

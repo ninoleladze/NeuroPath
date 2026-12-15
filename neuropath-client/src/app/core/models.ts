@@ -67,6 +67,8 @@ export interface BrainArea {
   iconUrl: string | null;
   color: string | null;
   displayOrder: number;
+  /** Number of active exercises that train this area. */
+  exerciseCount: number;
 }
 
 export interface Neurotransmitter {
@@ -76,6 +78,8 @@ export interface Neurotransmitter {
   function: string;
   chemicalFormula: string | null;
   boostTips: string | null;
+  /** What it does in a specific brain area (only on a brain-area detail). */
+  role?: string | null;
 }
 
 export interface CognitiveSkill {
@@ -85,10 +89,21 @@ export interface CognitiveSkill {
   measurementUnit: string | null;
 }
 
+export interface BrainAreaRegion {
+  id: number;
+  name: string;
+  latinName: string | null;
+  description: string;
+  functions: string;
+  /** 1–5, strongest first. */
+  connectionStrength: number;
+}
+
 export interface BrainAreaDetail extends BrainArea {
   scientificDescription: string | null;
   neurotransmitters: Neurotransmitter[];
   cognitiveSkills: CognitiveSkill[];
+  regions: BrainAreaRegion[];
 }
 
 // ---- Exercises ----
@@ -104,6 +119,15 @@ export interface Exercise {
   isPremium: boolean;
   averageRating: number;
   totalCompletions: number;
+  /** Brain areas this exercise trains, primary area first. */
+  brainAreas: ExerciseBrainArea[];
+}
+
+export interface ExerciseBrainArea {
+  brainAreaId: number;
+  brainAreaName: string;
+  impactLevel: number;
+  isPrimary: boolean;
 }
 
 export interface ExerciseHint {
@@ -117,7 +141,6 @@ export interface ExerciseDetail extends Exercise {
   instructions: string;
   videoUrl: string | null;
   hints: ExerciseHint[];
-  brainAreas: { brainAreaId: number; brainAreaName: string; impactLevel: number; isPrimary: boolean }[];
 }
 
 export interface DailySession {

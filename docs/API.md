@@ -67,6 +67,8 @@ Interactive documentation is served at `/swagger` in the Development environment
 | PUT | `/api/brain-areas/{id}` | Admin |
 | DELETE | `/api/brain-areas/{id}` | Admin |
 
+The list includes `exerciseCount` for each area. The detail adds the scientific description, brain regions (strongest first), cognitive skills and neurotransmitters with their role in that area.
+
 ## `/api/brain-regions`
 
 | Method | Route | Access |
@@ -153,7 +155,7 @@ Interactive documentation is served at `/swagger` in the Development environment
 
 | Method | Route | Access |
 |---|---|---|
-| GET | `/api/exercises` | Anyone |
+| GET | `/api/exercises` (optional `?brainAreaId=` to list only the exercises that train that area, main focus first) | Anyone |
 | GET | `/api/exercises/{id}` | Anyone |
 | GET | `/api/exercises/categories` | Anyone |
 | GET | `/api/exercises/difficulty-levels` | Anyone |

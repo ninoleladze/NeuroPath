@@ -26,12 +26,12 @@ import { gameFor } from '../games/games';
           <p class="lead">{{ a.description }}</p>
           <div class="row hero-actions">
             @if (a.exerciseCount > 0) {
-              <a [routerLink]="['/exercises']" [queryParams]="{ area: a.id }" class="btn btn-primary">
+              <a [routerLink]="['/games']" [queryParams]="{ area: a.id }" class="btn btn-primary">
                 <app-icon name="play" [size]="14" /> Train this area
               </a>
-              <span class="muted small">{{ a.exerciseCount }} {{ a.exerciseCount === 1 ? 'exercise' : 'exercises' }}</span>
+              <span class="muted small">{{ a.exerciseCount }} {{ a.exerciseCount === 1 ? 'game' : 'games' }}</span>
             } @else {
-              <span class="badge badge-warning">Exercises coming soon</span>
+              <span class="badge badge-warning">Games coming soon</span>
             }
           </div>
         </header>
@@ -44,7 +44,7 @@ import { gameFor } from '../games/games';
         }
 
         <section class="block" aria-labelledby="exercises-title">
-          <h2 id="exercises-title">Exercises that train {{ a.name.toLowerCase() }}</h2>
+          <h2 id="exercises-title">Games that train {{ a.name.toLowerCase() }}</h2>
           @if (exercises.isLoading()) {
             <div class="grid">
               @for (i of [1, 2, 3]; track i) { <div class="skeleton"></div> }
@@ -77,7 +77,7 @@ import { gameFor } from '../games/games';
                   </div>
                 </a>
               } @empty {
-                <p class="empty">No exercises train this area yet. New games for {{ a.name.toLowerCase() }} are on the way.</p>
+                <p class="empty">No games train this area yet. New games for {{ a.name.toLowerCase() }} are on the way.</p>
               }
             </div>
           }

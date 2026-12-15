@@ -1,4 +1,5 @@
-import { Routes } from '@angular/router';
+import { inject } from '@angular/core';
+import { Router, Routes } from '@angular/router';
 import { authGuard, guestGuard } from './core/guards';
 import { Shell } from './layout/shell';
 
@@ -20,7 +21,8 @@ export const routes: Routes = [
       { path: 'brain-areas', title: 'Brain areas · NeuroPath', loadComponent: () => import('./features/brain-areas/brain-area-list').then((m) => m.BrainAreaList) },
       { path: 'brain-areas/:id', title: 'Brain area · NeuroPath', loadComponent: () => import('./features/brain-areas/brain-area-detail').then((m) => m.BrainAreaDetailPage) },
       { path: 'games', title: 'Brain games · NeuroPath', loadComponent: () => import('./features/games/games-page').then((m) => m.GamesPage) },
-      { path: 'exercises', title: 'Exercises · NeuroPath', loadComponent: () => import('./features/exercises/exercise-list').then((m) => m.ExerciseList) },
+      // The exercise list was merged into the games hub; old links (including ?area=) keep working.
+      { path: 'exercises', pathMatch: 'full', redirectTo: ({ queryParams }) => inject(Router).createUrlTree(['/games'], { queryParams }) },
       { path: 'exercises/:id', title: 'Exercise · NeuroPath', loadComponent: () => import('./features/exercises/exercise-detail').then((m) => m.ExerciseDetailPage) },
       { path: 'courses', title: 'Courses · NeuroPath', loadComponent: () => import('./features/courses/course-list').then((m) => m.CourseList) },
       { path: 'courses/:id', title: 'Course · NeuroPath', loadComponent: () => import('./features/courses/course-detail').then((m) => m.CourseDetailPage) },

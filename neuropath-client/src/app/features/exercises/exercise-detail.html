@@ -1,5 +1,5 @@
 <div class="container page" [class.focus]="gamePhase() === 'playing'">
-  <a [routerLink]="game() ? '/games' : '/exercises'" class="back small"><app-icon name="back" [size]="16" /> {{ game() ? 'All games' : 'All exercises' }}</a>
+  <a routerLink="/games" class="back small"><app-icon name="back" [size]="16" /> All games</a>
 
   @if (exercise.isLoading()) {
     <div class="skeleton" style="margin-top: 16px; min-height: 280px"></div>

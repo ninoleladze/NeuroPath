@@ -6,7 +6,7 @@
     </div>
     <div class="row">
       <a routerLink="/journal" class="btn">Log your mood</a>
-      <a routerLink="/exercises" class="btn btn-primary">Start an exercise</a>
+      <a routerLink="/games" class="btn btn-primary">Play a game</a>
     </div>
   </div>
 
@@ -68,7 +68,7 @@
         <div class="muted small">{{ session.totalExercises }} exercises · {{ session.totalPoints }} points so far</div>
       </div>
       <span class="spacer"></span>
-      <a routerLink="/exercises" class="btn btn-sm">Add exercise</a>
+      <a routerLink="/games" class="btn btn-sm">Play a game</a>
       <button type="button" class="btn btn-sm btn-primary" [disabled]="finishing()" (click)="finishSession(session)">
         {{ finishing() ? 'Finishing…' : 'Finish session' }}
       </button>

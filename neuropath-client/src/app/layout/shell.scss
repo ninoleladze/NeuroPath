@@ -93,14 +93,14 @@ main { flex: 1; }
   .row { gap: 16px; }
 }
 
-/* Signed-in users get ten links: tighten them on narrow desktops so none wraps. */
-@media (min-width: 1041px) and (max-width: 1240px) {
+/* Signed-in users get ten links plus the bell: tighten them on narrow desktops so none wraps. */
+@media (min-width: 1161px) {
   .nav { gap: 14px; }
   .links { gap: 0; }
   .links a:not(.btn) { padding: 6px 8px; font-size: 0.88rem; }
 }
 
-@media (max-width: 1040px) {
+@media (max-width: 1160px) {
   .burger { display: grid; }
   .desktop-actions { display: none; }
   .links {
@@ -138,9 +138,3 @@ main { flex: 1; }
 .burger { position: relative; }
 .burger-dot { position: absolute; top: 6px; right: 6px; width: 8px; height: 8px; border-radius: 50%; background: #f59e0b; }
 
-/* The notification bell takes ~50px of the action area: keep the links a bit tighter on every desktop width. */
-@media (min-width: 1241px) {
-  .nav { gap: 16px; }
-  .links { gap: 2px; }
-  .links a:not(.btn) { padding: 6px 9px; }
-}

@@ -2,6 +2,11 @@
 
 Short notes from the daily improvement agent. Each entry: what was done, and a good next task.
 
+## 2026-12-12 — Mood journal page
+
+- **Done:** new signed-in page `/journal` that puts the existing `/api/mood-logs` endpoints in the UI: a daily check-in form (mood, energy, focus, stress, sleep, sleep quality, water, activity, notes), 30-day averages from `/api/mood-logs/stats`, a 14-entry mood trend, and a history list with delete and "show older". Linked from the top nav ("Journal") and the dashboard header. `MoodLogDto` now returns `WaterIntakeLiters` (it was stored but never sent back), with new `MoodLogServiceTests`. The top nav switches to the burger menu below 1040px (was 920px) and tightens link padding up to 1240px, so ten signed-in links never wrap.
+- **Next:** a notifications bell (`/api/notifications`, unread count + list + mark read) — the API is complete but the client never shows notifications. After that: an achievements page listing all achievements (`/api/achievements`) with earned/locked state.
+
 ## 2026-12-13 — Achievements page
 
 - **Done:** new signed-in page `/achievements` listing every achievement with earned/locked state, tier, bonus points and a progress bar per requirement (points, exercises, day streak, quizzes passed, courses finished), plus a "closest to unlock" card, All / In progress / Earned filter, a "next step" link on locked cards, and a count of unearned secret achievements (they stay hidden). Backed by a new endpoint `GET /api/achievements/progress` (`AchievementService.GetProgressAsync`, which shares the stats query with `CheckAndAwardAsync`), with three new `AchievementServiceTests`. Linked from the dashboard ("See all" on Recent achievements) and the profile page.

@@ -47,6 +47,55 @@ public class AchievementService : IAchievementService
             })
             .ToListAsync();
 
+    public async Task<AchievementOverviewDto> GetProgressAsync(string userId)
+    {
+        var all = await GetAllAsync(includeSecret: true);
+        var earned = await _db.UserAchievements.AsNoTracking()
+            .Where(ua => ua.UserId == userId)
+            .Select(ua => new { ua.AchievementId, ua.EarnedAt })
+            .ToDictionaryAsync(ua => ua.AchievementId, ua => ua.EarnedAt);
+        var stats = await GetStatsAsync(userId) ?? new UserStats(0, 0, 0, 0, 0);
+
+        var visible = all
+            .Where(a => !a.IsSecret || earned.ContainsKey(a.Id))
+            .Select(a =>
+            {
+                var isEarned = earned.TryGetValue(a.Id, out var earnedAt);
+                var requirements = Requirements(a.PointsRequired, a.ExercisesRequired, a.StreakDaysRequired, a.QuizzesRequired, a.CoursesRequired, stats);
+                var progress = isEarned ? 1d
+                    : requirements.Count == 0 ? 0d
+                    : requirements.Average(r => Math.Min(1d, (double)r.Current / r.Required));
+                return new AchievementProgressDto
+                {
+                    Id = a.Id,
+                    Name = a.Name,
+                    Description = a.Description,
+                    IconUrl = a.IconUrl,
+                    Tier = a.Tier,
+                    BonusPoints = a.BonusPoints,
+                    IsSecret = a.IsSecret,
+                    IsEarned = isEarned,
+                    EarnedAt = isEarned ? earnedAt : null,
+                    Progress = Math.Round(progress, 4),
+                    Requirements = requirements
+                };
+            })
+            .OrderByDescending(a => a.IsEarned)
+            .ThenByDescending(a => a.IsEarned ? a.EarnedAt : null)
+            .ThenByDescending(a => a.Progress)
+            .ThenBy(a => a.Name)
+            .ToList();
+
+        return new AchievementOverviewDto
+        {
+            EarnedCount = visible.Count(a => a.IsEarned),
+            TotalCount = all.Count,
+            BonusPointsEarned = visible.Where(a => a.IsEarned).Sum(a => a.BonusPoints),
+            HiddenCount = all.Count - visible.Count,
+            Achievements = visible
+        };
+    }
+
     public async Task<AchievementDto> CreateAsync(CreateAchievementDto dto)
     {
         var achievement = new Achievement();
@@ -85,17 +134,7 @@ public class AchievementService : IAchievementService
         var candidates = await _db.Achievements.Where(a => !earnedIds.Contains(a.Id)).ToListAsync();
         if (candidates.Count == 0) return new List<UserAchievementDto>();
 
-        var stats = await _db.Users
-            .Where(u => u.Id == userId)
-            .Select(u => new
-            {
-                u.TotalPoints,
-                Streak = u.Streak != null ? u.Streak.CurrentStreak : 0,
-                Exercises = u.ExerciseLogs.Count(),
-                Quizzes = u.QuizAttempts.Count(a => a.IsPassed),
-                Courses = u.ModuleProgresses.Count(p => p.CompletedAt != null)
-            })
-            .FirstOrDefaultAsync();
+        var stats = await GetStatsAsync(userId);
         if (stats == null) return new List<UserAchievementDto>();
 
         var awarded = new List<UserAchievementDto>();
@@ -104,14 +143,9 @@ public class AchievementService : IAchievementService
 
         foreach (var achievement in candidates)
         {
-            var qualifies =
-                (!achievement.PointsRequired.HasValue || stats.TotalPoints >= achievement.PointsRequired) &&
-                (!achievement.ExercisesRequired.HasValue || stats.Exercises >= achievement.ExercisesRequired) &&
-                (!achievement.StreakDaysRequired.HasValue || stats.Streak >= achievement.StreakDaysRequired) &&
-                (!achievement.QuizzesRequired.HasValue || stats.Quizzes >= achievement.QuizzesRequired) &&
-                (!achievement.CoursesRequired.HasValue || stats.Courses >= achievement.CoursesRequired);
-
-            if (!qualifies) continue;
+            if (!Requirements(achievement.PointsRequired, achievement.ExercisesRequired, achievement.StreakDaysRequired,
+                    achievement.QuizzesRequired, achievement.CoursesRequired, stats).All(r => r.IsMet))
+                continue;
 
             var earnedAt = DateTime.UtcNow;
             var userAchievement = new UserAchievement { UserId = userId, AchievementId = achievement.Id, EarnedAt = earnedAt };
@@ -153,6 +187,35 @@ public class AchievementService : IAchievementService
             return new List<UserAchievementDto>();
         }
         return awarded;
+    }
+
+    private sealed record UserStats(int Points, int Streak, int Exercises, int Quizzes, int Courses);
+
+    private Task<UserStats?> GetStatsAsync(string userId)
+        => _db.Users
+            .Where(u => u.Id == userId)
+            .Select(u => new UserStats(
+                u.TotalPoints,
+                u.Streak != null ? u.Streak.CurrentStreak : 0,
+                u.ExerciseLogs.Count(),
+                u.QuizAttempts.Count(a => a.IsPassed),
+                u.ModuleProgresses.Count(p => p.CompletedAt != null)))
+            .FirstOrDefaultAsync();
+
+    /// <summary>The conditions an achievement sets (only the ones it uses), with the user's current value for each.</summary>
+    private static List<AchievementRequirementDto> Requirements(int? points, int? exercises, int? streak, int? quizzes, int? courses, UserStats stats)
+    {
+        var list = new List<AchievementRequirementDto>();
+        void Add(string kind, int? required, int current)
+        {
+            if (required is > 0) list.Add(new AchievementRequirementDto { Kind = kind, Current = current, Required = required.Value });
+        }
+        Add("points", points, stats.Points);
+        Add("exercises", exercises, stats.Exercises);
+        Add("streak", streak, stats.Streak);
+        Add("quizzes", quizzes, stats.Quizzes);
+        Add("courses", courses, stats.Courses);
+        return list;
     }
 
     private static void Apply(Achievement a, CreateAchievementDto dto)

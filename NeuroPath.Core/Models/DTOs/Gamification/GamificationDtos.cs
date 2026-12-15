@@ -27,6 +27,45 @@ public class UserAchievementDto
     public DateTime EarnedAt { get; set; }
 }
 
+/// <summary>One condition of an achievement and how far the user is with it.</summary>
+public class AchievementRequirementDto
+{
+    /// <summary>points, exercises, streak, quizzes or courses.</summary>
+    public string Kind { get; set; } = string.Empty;
+    public int Current { get; set; }
+    public int Required { get; set; }
+    public bool IsMet => Current >= Required;
+}
+
+/// <summary>An achievement as the signed-in user sees it: earned or not, and the progress towards it.</summary>
+public class AchievementProgressDto
+{
+    public int Id { get; set; }
+    public string Name { get; set; } = string.Empty;
+    public string Description { get; set; } = string.Empty;
+    public string? IconUrl { get; set; }
+    public string Tier { get; set; } = "Bronze";
+    public int BonusPoints { get; set; }
+    public bool IsSecret { get; set; }
+    public bool IsEarned { get; set; }
+    public DateTime? EarnedAt { get; set; }
+
+    /// <summary>0–1. Average of the requirements' completion; 1 once earned.</summary>
+    public double Progress { get; set; }
+    public List<AchievementRequirementDto> Requirements { get; set; } = new();
+}
+
+public class AchievementOverviewDto
+{
+    public int EarnedCount { get; set; }
+    public int TotalCount { get; set; }
+    public int BonusPointsEarned { get; set; }
+
+    /// <summary>Secret achievements the user has not earned yet; they are not listed.</summary>
+    public int HiddenCount { get; set; }
+    public List<AchievementProgressDto> Achievements { get; set; } = new();
+}
+
 public class RewardDto
 {
     public int Id { get; set; }

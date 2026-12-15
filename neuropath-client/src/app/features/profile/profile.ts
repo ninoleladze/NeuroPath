@@ -2,7 +2,7 @@ import { DatePipe, DecimalPipe } from '@angular/common';
 import { httpResource } from '@angular/common/http';
 import { Component, effect, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { ApiService } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
 import { errorMessage } from '../../core/errors';
@@ -13,7 +13,7 @@ import { PASSWORD_HINT, strongPassword } from '../auth/password-rules';
 
 @Component({
   selector: 'app-profile',
-  imports: [ReactiveFormsModule, DatePipe, DecimalPipe, ApiError, PasswordToggle],
+  imports: [ReactiveFormsModule, RouterLink, DatePipe, DecimalPipe, ApiError, PasswordToggle],
   templateUrl: './profile.html',
   styleUrl: './profile.scss',
 })

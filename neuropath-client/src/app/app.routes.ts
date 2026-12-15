@@ -34,6 +34,7 @@ export const routes: Routes = [
       { path: 'journal', title: 'Mood journal · NeuroPath', canActivate: [authGuard], loadComponent: () => import('./features/journal/journal').then((m) => m.Journal) },
       { path: 'quizzes/:id', title: 'Quiz · NeuroPath', canActivate: [authGuard], loadComponent: () => import('./features/quizzes/quiz-play').then((m) => m.QuizPlay) },
       { path: 'profile', title: 'Profile · NeuroPath', canActivate: [authGuard], loadComponent: () => import('./features/profile/profile').then((m) => m.Profile) },
+      { path: 'achievements', title: 'Achievements · NeuroPath', canActivate: [authGuard], loadComponent: () => import('./features/achievements/achievements').then((m) => m.Achievements) },
 
       { path: '**', redirectTo: '' },
     ],

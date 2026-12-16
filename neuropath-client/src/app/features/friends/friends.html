@@ -1,0 +1,198 @@
+<div class="container page">
+  <div class="page-header">
+    <div>
+      <h1>Friends</h1>
+      <p>Find people you train with, answer friend requests and keep track of your friends.</p>
+    </div>
+  </div>
+
+  <!-- Search -->
+  <section class="card search-card" aria-labelledby="find-title">
+    <h2 id="find-title">Find people</h2>
+    <div class="search">
+      <label for="friend-search" class="sr-only">Search by user name</label>
+      <input
+        id="friend-search"
+        class="input"
+        type="search"
+        autocomplete="off"
+        spellcheck="false"
+        maxlength="64"
+        placeholder="Search by user name"
+        [value]="term()"
+        (input)="onSearch($any($event.target).value)"
+        (keydown.escape)="clearSearch()"
+      />
+      @if (term()) {
+        <button type="button" class="btn btn-ghost btn-sm clear" (click)="clearSearch()" aria-label="Clear search">
+          <app-icon name="x" [size]="16" />
+        </button>
+      }
+    </div>
+
+    <div aria-live="polite">
+      @if (!searching()) {
+        <p class="muted small hint">Type at least {{ minSearch }} letters of a user name. People with a private profile don't show up.</p>
+      } @else if (results.error()) {
+        <app-api-error [error]="results.error()" (retry)="results.reload()" />
+      } @else if (results.isLoading() && !results.hasValue()) {
+        <p class="muted small hint">Searching…</p>
+      } @else if (results.hasValue()) {
+        @if (results.value().length) {
+          <ul class="people" role="list">
+            @for (u of results.value(); track u.userId) {
+              <li class="person">
+                <ng-container *ngTemplateOutlet="avatarTpl; context: { $implicit: u.avatarUrl, name: u.userName }" />
+                <div class="who">
+                  <strong>{{ u.userName }}</strong>
+                  <span class="muted small mono">{{ u.totalPoints | number }} pts</span>
+                </div>
+                <div class="acts">
+                  @switch (u.relation) {
+                    @case ('Friend') {
+                      <span class="badge badge-success"><app-icon name="check" [size]="14" /> Friend</span>
+                    }
+                    @case ('RequestSent') {
+                      <span class="badge">Requested</span>
+                      <button type="button" class="btn btn-sm btn-ghost" [disabled]="isBusy('cancel:' + u.requestId)" (click)="cancel(u.requestId!, u.userName)">Cancel</button>
+                    }
+                    @case ('RequestReceived') {
+                      <button type="button" class="btn btn-sm btn-primary" [disabled]="isBusy('accept:' + u.requestId)" (click)="accept(u.requestId!, u.userName)">Accept</button>
+                      <button type="button" class="btn btn-sm btn-ghost" [disabled]="isBusy('decline:' + u.requestId)" (click)="decline(u.requestId!)">Decline</button>
+                    }
+                    @default {
+                      <button type="button" class="btn btn-sm btn-primary" [disabled]="isBusy('add:' + u.userId)" (click)="add(u)">
+                        <app-icon name="user" [size]="14" /> {{ isBusy('add:' + u.userId) ? 'Sending…' : 'Add friend' }}
+                      </button>
+                    }
+                  }
+                </div>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="muted small hint">Nobody found for “{{ term().trim() }}”.</p>
+        }
+      }
+    </div>
+  </section>
+
+  <div aria-live="polite" class="feedback">
+    @if (actionError(); as e) {
+      <div class="alert alert-error" role="alert">{{ e }}</div>
+    } @else if (notice(); as n) {
+      <div class="alert alert-success">{{ n }}</div>
+    }
+  </div>
+
+  <!-- Incoming requests -->
+  @if (incoming.error()) {
+    <app-api-error [error]="incoming.error()" (retry)="incoming.reload()" />
+  } @else if (incoming.hasValue() && incoming.value().length) {
+    <section class="card requests" aria-labelledby="requests-title">
+      <h2 id="requests-title">Friend requests <span class="count">{{ incoming.value().length }}</span></h2>
+      <ul class="people" role="list">
+        @for (r of incoming.value(); track r.id) {
+          <li class="person">
+            <ng-container *ngTemplateOutlet="avatarTpl; context: { $implicit: r.senderAvatarUrl, name: r.senderUserName }" />
+            <div class="who">
+              <strong>{{ r.senderUserName }}</strong>
+              <span class="muted small">Sent {{ when(r.sentAt) | date: 'mediumDate' }}</span>
+              @if (r.message) { <span class="note small">“{{ r.message }}”</span> }
+            </div>
+            <div class="acts">
+              <button type="button" class="btn btn-sm btn-primary" [disabled]="isBusy('accept:' + r.id)" (click)="accept(r.id, r.senderUserName)">Accept</button>
+              <button type="button" class="btn btn-sm btn-ghost" [disabled]="isBusy('decline:' + r.id)" (click)="decline(r.id)">Decline</button>
+            </div>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+
+  <div class="layout">
+    <!-- Friends -->
+    <section class="card" aria-labelledby="friends-title">
+      <h2 id="friends-title">
+        Your friends
+        @if (friends.hasValue()) { <span class="count">{{ friends.value().length }}</span> }
+      </h2>
+      @if (friends.error()) {
+        <app-api-error [error]="friends.error()" (retry)="friends.reload()" />
+      } @else if (friends.isLoading() && !friends.hasValue()) {
+        <div class="stack">
+          @for (i of [1, 2, 3]; track i) { <div class="skeleton row-skeleton"></div> }
+        </div>
+      } @else if (friends.hasValue()) {
+        @if (friends.value().length) {
+          <ul class="people" role="list">
+            @for (f of friends.value(); track f.friendId) {
+              <li class="person">
+                <ng-container *ngTemplateOutlet="avatarTpl; context: { $implicit: f.friendAvatarUrl, name: f.friendUserName }" />
+                <div class="who">
+                  <strong>{{ f.friendUserName }}</strong>
+                  <span class="muted small">Friends since {{ when(f.createdAt) | date: 'mediumDate' }}</span>
+                </div>
+                <div class="acts">
+                  @if (confirmRemove() === f.friendId) {
+                    <button type="button" class="btn btn-sm btn-danger" [disabled]="isBusy('remove:' + f.friendId)" (click)="remove(f)">Remove?</button>
+                    <button type="button" class="btn btn-sm btn-ghost" (click)="confirmRemove.set(null)">Keep</button>
+                  } @else {
+                    <button type="button" class="btn btn-sm btn-ghost" (click)="remove(f)" [attr.aria-label]="'Remove ' + f.friendUserName + ' from friends'">
+                      <app-icon name="trash" [size]="16" />
+                    </button>
+                  }
+                </div>
+              </li>
+            }
+          </ul>
+        } @else {
+          <div class="empty">
+            <app-icon name="user" [size]="22" />
+            <p>No friends yet. Search for someone above and send a request.</p>
+          </div>
+        }
+      }
+    </section>
+
+    <!-- Sent requests -->
+    <section class="card" aria-labelledby="sent-title">
+      <h2 id="sent-title">
+        Sent requests
+        @if (sent.hasValue()) { <span class="count">{{ sent.value().length }}</span> }
+      </h2>
+      @if (sent.error()) {
+        <app-api-error [error]="sent.error()" (retry)="sent.reload()" />
+      } @else if (sent.isLoading() && !sent.hasValue()) {
+        <div class="skeleton row-skeleton"></div>
+      } @else if (sent.hasValue()) {
+        @if (sent.value().length) {
+          <ul class="people" role="list">
+            @for (r of sent.value(); track r.id) {
+              <li class="person">
+                <ng-container *ngTemplateOutlet="avatarTpl; context: { $implicit: r.receiverAvatarUrl, name: r.receiverUserName }" />
+                <div class="who">
+                  <strong>{{ r.receiverUserName }}</strong>
+                  <span class="muted small">Waiting since {{ when(r.sentAt) | date: 'mediumDate' }}</span>
+                </div>
+                <div class="acts">
+                  <button type="button" class="btn btn-sm btn-ghost" [disabled]="isBusy('cancel:' + r.id)" (click)="cancel(r.id, r.receiverUserName)">Cancel</button>
+                </div>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="muted small">No requests waiting for an answer.</p>
+        }
+      }
+    </section>
+  </div>
+</div>
+
+<ng-template #avatarTpl let-url let-name="name">
+  @if (avatar(url); as src) {
+    <img class="pic" [src]="src" alt="" width="40" height="40" loading="lazy" />
+  } @else {
+    <span class="pic initial" aria-hidden="true">{{ initial(name) }}</span>
+  }
+</ng-template>

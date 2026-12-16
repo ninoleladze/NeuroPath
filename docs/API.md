@@ -311,9 +311,12 @@ Boards take `?period=weekly|monthly|alltime`. When the caller is signed in, game
 |---|---|---|
 | GET | `/api/friends` | Signed in |
 | GET | `/api/friends/requests` | Signed in |
+| GET | `/api/friends/requests/sent` | Signed in |
+| GET | `/api/friends/search?q=&limit=` | Signed in |
 | POST | `/api/friends/requests` | Signed in |
 | POST | `/api/friends/requests/{requestId}/accept` | Signed in |
 | POST | `/api/friends/requests/{requestId}/reject` | Signed in |
+| DELETE | `/api/friends/requests/{requestId}` | Signed in |
 | DELETE | `/api/friends/{friendId}` | Signed in |
 
 ## `/api/messages`

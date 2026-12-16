@@ -19,6 +19,30 @@ public class SendFriendRequestDto
     public string? Message { get; set; }
 }
 
+public class SentFriendRequestDto
+{
+    public int Id { get; set; }
+    public string ReceiverId { get; set; } = string.Empty;
+    public string ReceiverUserName { get; set; } = string.Empty;
+    public string? ReceiverAvatarUrl { get; set; }
+    public DateTime SentAt { get; set; }
+    public string? Message { get; set; }
+}
+
+/// <summary>How the caller is related to a user found by <c>GET /api/friends/search</c>.</summary>
+public enum FriendRelation { None, Friend, RequestSent, RequestReceived }
+
+public class UserSearchResultDto
+{
+    public string UserId { get; set; } = string.Empty;
+    public string UserName { get; set; } = string.Empty;
+    public string? AvatarUrl { get; set; }
+    public int TotalPoints { get; set; }
+    public FriendRelation Relation { get; set; }
+    /// <summary>The pending request between the two users, when <see cref="Relation"/> is RequestSent or RequestReceived.</summary>
+    public int? RequestId { get; set; }
+}
+
 public class FriendshipDto
 {
     public string FriendId { get; set; } = string.Empty;

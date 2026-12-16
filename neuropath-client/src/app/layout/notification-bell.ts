@@ -19,6 +19,7 @@ const LINKS: Record<string, string> = {
   RewardEarned: '/bonus',
   StreakReminder: '/games',
   EmailVerified: '/profile',
+  FriendRequest: '/friends',
 };
 
 const ICONS: Record<string, string> = {

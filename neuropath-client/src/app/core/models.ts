@@ -546,3 +546,41 @@ export interface AppNotification {
   referenceId: number | null;
   referenceType: string | null;
 }
+
+// ---- Friends ----
+export interface Friend {
+  friendId: string;
+  friendUserName: string;
+  friendAvatarUrl: string | null;
+  createdAt: string;
+}
+
+export interface FriendRequest {
+  id: number;
+  senderId: string;
+  senderUserName: string;
+  senderAvatarUrl: string | null;
+  status: string;
+  sentAt: string;
+  message: string | null;
+}
+
+export interface SentFriendRequest {
+  id: number;
+  receiverId: string;
+  receiverUserName: string;
+  receiverAvatarUrl: string | null;
+  sentAt: string;
+  message: string | null;
+}
+
+export type FriendRelation = 'None' | 'Friend' | 'RequestSent' | 'RequestReceived';
+
+export interface UserSearchResult {
+  userId: string;
+  userName: string;
+  avatarUrl: string | null;
+  totalPoints: number;
+  relation: FriendRelation;
+  requestId: number | null;
+}

@@ -10,6 +10,10 @@ namespace NeuroPath.Core.Services;
 
 public class FriendshipService : IFriendshipService
 {
+    /// <summary>Shortest search term that is run; shorter terms return nothing.</summary>
+    public const int MinSearchLength = 2;
+    public const int MaxSearchResults = 25;
+
     private readonly INeuroPathDbContext _db;
 
     public FriendshipService(INeuroPathDbContext db) => _db = db;
@@ -77,6 +81,84 @@ public class FriendshipService : IFriendshipService
                 Message = r.Message
             })
             .ToListAsync();
+
+    public async Task<List<SentFriendRequestDto>> GetSentRequestsAsync(string userId)
+        => await _db.FriendRequests.AsNoTracking()
+            .Where(r => r.SenderId == userId && r.Status == FriendRequestStatus.Pending)
+            .OrderByDescending(r => r.SentAt)
+            .Select(r => new SentFriendRequestDto
+            {
+                Id = r.Id,
+                ReceiverId = r.ReceiverId,
+                ReceiverUserName = r.Receiver.UserName!,
+                ReceiverAvatarUrl = r.Receiver.AvatarUrl,
+                SentAt = r.SentAt,
+                Message = r.Message
+            })
+            .ToListAsync();
+
+    public async Task<bool> CancelRequestAsync(int requestId, string userId)
+        => await _db.FriendRequests
+            .Where(r => r.Id == requestId && r.SenderId == userId && r.Status == FriendRequestStatus.Pending)
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(r => r.Status, FriendRequestStatus.Cancelled)
+                .SetProperty(r => r.RespondedAt, DateTime.UtcNow)) > 0;
+
+    /// <summary>
+    /// Finds active users by user name (case-insensitive, names that start with the term first) and says how
+    /// the caller is related to each. Users with a private profile and the caller are never returned.
+    /// </summary>
+    public async Task<List<UserSearchResultDto>> SearchUsersAsync(string userId, string query, int limit = 10)
+    {
+        var term = (query ?? string.Empty).Trim();
+        if (term.Length < MinSearchLength) return new List<UserSearchResultDto>();
+        var normalized = term.ToUpperInvariant();
+        limit = Math.Clamp(limit, 1, MaxSearchResults);
+
+        var users = await _db.Users.AsNoTracking()
+            .Where(u => u.Id != userId && u.IsActive && !u.IsBlocked
+                && u.NormalizedUserName != null && u.NormalizedUserName.Contains(normalized)
+                && (u.UserSettings == null || u.UserSettings.ProfileVisibility != "private"))
+            .OrderBy(u => u.NormalizedUserName!.StartsWith(normalized) ? 0 : 1)
+            .ThenBy(u => u.NormalizedUserName)
+            .Take(limit)
+            .Select(u => new UserSearchResultDto { UserId = u.Id, UserName = u.UserName!, AvatarUrl = u.AvatarUrl, TotalPoints = u.TotalPoints })
+            .ToListAsync();
+        if (users.Count == 0) return users;
+
+        var ids = users.Select(u => u.UserId).ToList();
+        var friendIds = await _db.Friendships.AsNoTracking()
+            .Where(f => (f.UserId == userId && ids.Contains(f.FriendId)) || (f.FriendId == userId && ids.Contains(f.UserId)))
+            .Select(f => f.UserId == userId ? f.FriendId : f.UserId)
+            .ToListAsync();
+        var pending = await _db.FriendRequests.AsNoTracking()
+            .Where(r => r.Status == FriendRequestStatus.Pending &&
+                ((r.SenderId == userId && ids.Contains(r.ReceiverId)) || (r.ReceiverId == userId && ids.Contains(r.SenderId))))
+            .Select(r => new { r.Id, r.SenderId, r.ReceiverId })
+            .ToListAsync();
+
+        foreach (var user in users)
+        {
+            if (friendIds.Contains(user.UserId))
+            {
+                user.Relation = FriendRelation.Friend;
+                continue;
+            }
+            var sent = pending.FirstOrDefault(r => r.SenderId == userId && r.ReceiverId == user.UserId);
+            var received = pending.FirstOrDefault(r => r.SenderId == user.UserId && r.ReceiverId == userId);
+            if (sent != null)
+            {
+                user.Relation = FriendRelation.RequestSent;
+                user.RequestId = sent.Id;
+            }
+            else if (received != null)
+            {
+                user.Relation = FriendRelation.RequestReceived;
+                user.RequestId = received.Id;
+            }
+        }
+        return users;
+    }
 
     public async Task<bool> AcceptRequestAsync(int requestId, string userId)
     {

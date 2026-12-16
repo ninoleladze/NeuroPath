@@ -19,6 +19,14 @@ public class FriendsController : ApiControllerBase
     [HttpGet("requests")]
     public async Task<ActionResult<List<FriendRequestDto>>> GetPending() => Ok(await _friends.GetPendingRequestsAsync(CurrentUserId));
 
+    [HttpGet("requests/sent")]
+    public async Task<ActionResult<List<SentFriendRequestDto>>> GetSent() => Ok(await _friends.GetSentRequestsAsync(CurrentUserId));
+
+    /// <summary>Finds users to add by user name (at least two characters) and says how the caller is related to each.</summary>
+    [HttpGet("search")]
+    public async Task<ActionResult<List<UserSearchResultDto>>> Search([FromQuery] string q = "", [FromQuery] int limit = 10)
+        => Ok(await _friends.SearchUsersAsync(CurrentUserId, q, limit));
+
     [HttpPost("requests")]
     public async Task<IActionResult> SendRequest(SendFriendRequestDto dto)
         => await _friends.SendRequestAsync(dto, CurrentUserId) ? NoContent() : Conflict(new ProblemDetails { Title = "A request is already pending." });
@@ -28,6 +36,10 @@ public class FriendsController : ApiControllerBase
 
     [HttpPost("requests/{requestId:int}/reject")]
     public async Task<IActionResult> Reject(int requestId) => NoContentOrNotFound(await _friends.RejectRequestAsync(requestId, CurrentUserId));
+
+    /// <summary>Withdraws a friend request the caller sent that is still pending.</summary>
+    [HttpDelete("requests/{requestId:int}")]
+    public async Task<IActionResult> Cancel(int requestId) => NoContentOrNotFound(await _friends.CancelRequestAsync(requestId, CurrentUserId));
 
     [HttpDelete("{friendId}")]
     public async Task<IActionResult> Remove(string friendId) => NoContentOrNotFound(await _friends.RemoveFriendAsync(CurrentUserId, friendId));

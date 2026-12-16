@@ -15,7 +15,7 @@ type Phase = 'show' | 'input' | 'win' | 'fail';
         @case ('fail') { <strong class="bad">Not quite</strong> — here they were }
       }
     </p>
-    <div class="gr-grid" [style.grid-template-columns]="'repeat(' + size() + ', 1fr)'">
+    <div class="gr-grid" [style.grid-template-columns]="'repeat(' + size() + ', minmax(0, 1fr))'">
       @for (i of cells(); track i) {
         <button type="button" class="gr-cell" [disabled]="phase() !== 'input'"
           [class.lit]="(phase() !== 'input' && targets().has(i)) || picked().has(i)"
@@ -26,8 +26,8 @@ type Phase = 'show' | 'input' | 'win' | 'fail';
     <p class="game-caption">Level <strong>{{ level() }}</strong></p>
   `,
   styles: `
-    .gr-grid { display: grid; gap: 8px; max-width: 380px; margin: 0 auto; }
-    .gr-cell { aspect-ratio: 1; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-2); cursor: pointer; transition: background 0.2s, transform 0.1s, box-shadow 0.2s; }
+    .gr-grid { display: grid; gap: 8px; width: min(100%, 380px, max(240px, 100svh - 290px)); margin: 0 auto; }
+    .gr-cell { aspect-ratio: 1; min-width: 0; padding: 0; touch-action: manipulation; -webkit-tap-highlight-color: transparent; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-2); cursor: pointer; transition: background 0.2s, transform 0.1s, box-shadow 0.2s; }
     .gr-cell:disabled { cursor: default; }
     .gr-cell:not(:disabled):hover { border-color: var(--primary); }
     .gr-cell.lit { background: var(--primary); border-color: var(--primary); }

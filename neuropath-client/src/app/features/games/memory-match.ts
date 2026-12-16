@@ -29,8 +29,8 @@ const SYMBOLS = ['zap', 'target', 'puzzle', 'flame', 'moon', 'star', 'book', 'tr
     <p class="game-caption">Boards cleared: <strong>{{ boards() }}</strong> · Moves: <strong>{{ moves() }}</strong></p>
   `,
   styles: `
-    .mm-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; max-width: 420px; margin: 0 auto; }
-    .mm-card { aspect-ratio: 1; border: 0; padding: 0; background: none; cursor: pointer; perspective: 600px; }
+    .mm-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; width: min(100%, 420px, max(240px, 100svh - 290px)); margin: 0 auto; }
+    .mm-card { aspect-ratio: 1; min-width: 0; border: 0; padding: 0; touch-action: manipulation; -webkit-tap-highlight-color: transparent; background: none; cursor: pointer; perspective: 600px; }
     .mm-inner { position: relative; display: block; width: 100%; height: 100%; transition: transform 0.35s; transform-style: preserve-3d; }
     .mm-card.flipped .mm-inner { transform: rotateY(180deg); }
     .mm-face { position: absolute; inset: 0; display: grid; place-items: center; border-radius: 10px; backface-visibility: hidden; }

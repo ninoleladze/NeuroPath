@@ -36,3 +36,13 @@ Short notes from the daily improvement agent. Each entry: what was done, and a g
 
 - **Done (asked by Nino):** Odd One Out is easier to play on a phone. The board now keeps every tile at least 44 px wide, which is the size a finger can hit reliably. On a narrow screen it stops growing at 5×5 or 6×6 instead of 7×7 (tiles were 31–37 px before, so taps often hit the wrong tile). Difficulty still rises through the shade difference. The board is never taller than the space under the score bar, so it fits a phone held sideways without scrolling during the timed run. If the phone is rotated mid-game, a new round is dealt. Long-press doesn't select text or open the iOS menu. Tiles have a visible keyboard focus ring. The instruction is shortened so it fits on one line. Client only.
 - **Next:** check the other grid games (Grid Recall, N-Back, Number Hunt, Mini Sudoku) for the same small-tile problem on narrow phones.
+
+## 2026-12-16 — All games checked on phones
+
+- **Done (asked by Nino):** all 14 games were checked in phone emulation (iPhone SE 320 px, iPhone 13, Galaxy S8, iPhone held sideways) for page width, game height against the screen, tap target size and the system keyboard.
+  - **Math Sprint and Digit Span:** on phones they show their own number keys (1–9, delete, 0, enter) instead of the system keyboard. On iPhone the system keyboard doesn't open by itself when the game focuses the input, and when it does open it covers half the board.
+  - **Word Scramble:** the letter tiles are buttons. Tap them in order (a full word is checked automatically, a wrong one gives the letters back), with a delete key. Typing still works on a computer.
+  - **Layout:** N-Back no longer runs below the screen on small phones. The grid games (Number Hunt, Grid Recall, Memory Match, Mini Sudoku, Go/No-Go) shrink to fit short screens. The score bar is tighter below 380 px. On sideways phones the board loses its fixed minimum height.
+  - **Touch details:** Enter/Skip buttons are 46 px tall. "Space" and "←/→" keyboard hints are hidden on touch screens. All game buttons get `touch-action: manipulation`, so fast taps never zoom. Arrow Focus rows can't overflow.
+  - Client only.
+- **Still open:** on a phone held sideways (≈340 px tall), most games still need a little scrolling, because the top bar and score bar take half the height. Playing in portrait is recommended. A fullscreen "focus" mode that hides the top bar while a game runs would fix this.

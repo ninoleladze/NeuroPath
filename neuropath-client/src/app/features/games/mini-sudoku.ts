@@ -74,13 +74,13 @@ function makePuzzle(solution: Grid, holes: number): Grid {
   `,
   styles: `
     /* Two 2×2 boxes per band, separated by a wider gutter track. */
-    .sd-grid { display: grid; grid-template-columns: 1fr 1fr 6px 1fr 1fr; grid-template-rows: auto auto 6px auto auto; gap: 4px; max-width: 320px; margin: 8px auto 0; }
-    .sd-cell { aspect-ratio: 1; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--primary); font: inherit; font-family: var(--mono); font-size: 1.6rem; font-weight: 500; cursor: pointer; transition: background 0.15s; }
+    .sd-grid { display: grid; grid-template-columns: 1fr 1fr 6px 1fr 1fr; grid-template-rows: auto auto 6px auto auto; gap: 4px; width: min(100%, 320px, max(240px, 100svh - 330px)); margin: 8px auto 0; }
+    .sd-cell { aspect-ratio: 1; min-width: 0; padding: 0; touch-action: manipulation; -webkit-tap-highlight-color: transparent; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--primary); font: inherit; font-family: var(--mono); font-size: 1.6rem; font-weight: 500; cursor: pointer; transition: background 0.15s; }
     .sd-cell.given { color: var(--text); background: var(--surface-2); cursor: default; }
     .sd-cell.sel { outline: 2px solid var(--primary); background: color-mix(in srgb, var(--primary) 16%, var(--surface-2)); }
     .sd-cell.bad { background: color-mix(in srgb, var(--danger) 35%, var(--surface-2)); animation: shake 0.3s; }
-    .sd-pad { display: flex; gap: 8px; max-width: 320px; margin: 16px auto 0; }
-    .sd-num { flex: 1; height: 56px; font-family: var(--mono); font-size: 1.2rem; font-weight: 500; }
+    .sd-pad { display: flex; gap: 8px; max-width: 320px; margin: 14px auto 0; }
+    .sd-num { flex: 1; height: 52px; touch-action: manipulation; font-family: var(--mono); font-size: 1.2rem; font-weight: 500; }
   `,
 })
 export class MiniSudoku {

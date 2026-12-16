@@ -90,7 +90,17 @@ import { ArrowFocus, BiggerNumber, SameDifferent } from './two-choice';
       .gp-stat { min-width: 0; padding: 6px 10px; }
       .gp-stat strong { font-size: 1rem; }
       .gp-time { font-size: 1.2rem; padding: 0 10px; }
-      .gp-quit { width: 40px; }
+      .gp-quit { width: 44px; }
+    }
+    @media (max-width: 380px) {
+      .gp-stat { padding: 6px 8px; }
+      .gp-stat span { font-size: 0.6rem; letter-spacing: 0.04em; }
+      .gp-time { padding: 0 8px; }
+    }
+    /* Phones held sideways: no empty space to scroll past. */
+    @media (max-height: 520px) {
+      .gp-board { min-height: 0; padding-top: 8px; }
+      .gp-bar { margin: 6px 0 4px; }
     }
   `,
 })

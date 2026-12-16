@@ -21,10 +21,10 @@ type Signal = 'go' | 'stop' | null;
       }
       @if (reaction(); as ms) { <span class="gn-ms">{{ ms }} ms</span> }
     </button>
-    <p class="game-caption">Tap the pad or press <strong>Space</strong> · window <strong>{{ windowMs() }} ms</strong></p>
+    <p class="game-caption"><span class="kbd-hint">Tap the pad or press <strong>Space</strong> · </span>Window <strong>{{ windowMs() }} ms</strong></p>
   `,
   styles: `
-    .gn-pad { position: relative; display: grid; place-items: center; width: min(100%, 340px); aspect-ratio: 1.3; margin: 0 auto; border-radius: 16px; border: 1px solid var(--border); background: var(--surface-2); cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+    .gn-pad { position: relative; display: grid; place-items: center; width: min(100%, 340px, max(220px, (100svh - 300px) * 1.3)); aspect-ratio: 1.3; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; margin: 0 auto; border-radius: 16px; border: 1px solid var(--border); background: var(--surface-2); cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
     .gn-shape { width: 110px; height: 110px; animation: pop 0.15s; }
     .circle { border-radius: 50%; background: #22c55e; box-shadow: 0 0 30px rgba(34, 197, 94, 0.45); }
     .square { border-radius: 10px; background: #ef4444; box-shadow: 0 0 30px rgba(239, 68, 68, 0.45); }

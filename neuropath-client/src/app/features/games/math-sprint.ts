@@ -1,6 +1,8 @@
 import { Component, ElementRef, afterNextRender, inject, signal, viewChild } from '@angular/core';
 import { GameState } from './game-state';
 import { randInt } from './games';
+import { NumPad, NumPadKey } from './num-pad';
+import { isTouchDevice } from './touch';
 
 interface Problem {
   text: string;
@@ -9,17 +11,20 @@ interface Problem {
 
 @Component({
   selector: 'app-math-sprint',
+  imports: [NumPad],
   template: `
     <div class="ms-problem" [class.shake]="wrong()">{{ problem().text }} = ?</div>
     <form class="game-answer" (submit)="$event.preventDefault(); submit()">
-      <input #box class="input game-input ms-input" inputmode="numeric" autocomplete="off" placeholder="Answer"
-        [value]="guess()" (input)="onInput($event)" aria-label="Answer" />
-      <button type="submit" class="btn btn-primary">Enter</button>
+      <input #box class="input game-input ms-input" autocomplete="off" placeholder="Answer" aria-label="Answer"
+        [attr.inputmode]="touch ? 'none' : 'numeric'" [readOnly]="touch"
+        [value]="guess()" (input)="onInput($event)" />
+      @if (!touch) { <button type="submit" class="btn btn-primary">Enter</button> }
     </form>
+    @if (touch) { <app-num-pad (key)="onKey($event)" /> }
     <p class="game-caption">Level <strong>{{ level() }}</strong></p>
   `,
   styles: `
-    .ms-problem { text-align: center; font-family: var(--mono); font-size: clamp(2.2rem, 9vw, 3.4rem); font-weight: 500; letter-spacing: -0.04em; margin: 16px 0; }
+    .ms-problem { text-align: center; font-family: var(--mono); font-size: clamp(2.2rem, 9vw, 3.4rem); font-weight: 500; letter-spacing: -0.04em; margin: 8px 0 14px; }
     .ms-input { text-align: center; font-size: 1.4rem; max-width: 180px; }
   `,
 })
@@ -30,9 +35,17 @@ export class MathSprint {
   protected readonly problem = signal<Problem>(this.make(1));
   protected readonly guess = signal('');
   protected readonly wrong = signal(false);
+  /** Phones get on-screen number keys instead of the system keyboard. */
+  protected readonly touch = isTouchDevice();
 
   constructor() {
-    afterNextRender(() => this.box()?.nativeElement.focus());
+    if (!this.touch) afterNextRender(() => this.box()?.nativeElement.focus());
+  }
+
+  protected onKey(key: NumPadKey): void {
+    if (key === 'enter') this.submit();
+    else if (key === 'back') this.guess.update((g) => g.slice(0, -1));
+    else if (this.guess().length < 6) this.guess.update((g) => g + key);
   }
 
   private make(level: number): Problem {
@@ -68,6 +81,6 @@ export class MathSprint {
       this.state.later(() => this.wrong.set(false), 350);
     }
     this.guess.set('');
-    this.box()?.nativeElement.focus();
+    if (!this.touch) this.box()?.nativeElement.focus();
   }
 }

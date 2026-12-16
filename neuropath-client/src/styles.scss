@@ -393,6 +393,9 @@ input[type='range'] { width: 100%; accent-color: var(--primary); }
 .game-caption strong { color: var(--text); font-family: var(--mono); font-weight: 500; }
 .game-answer { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin: 8px auto 0; max-width: 460px; }
 .game-input { flex: 1; min-width: 140px; height: 46px; font-size: 1.15rem; font-family: var(--mono); }
+.game-answer .btn { height: 46px; }
+/* Keyboard shortcuts ("Space", "←") mean nothing on a phone. */
+@media (hover: none) and (pointer: coarse) { .kbd-hint { display: none !important; } }
 .shake { animation: shake 0.35s; }
 
 @keyframes pop {

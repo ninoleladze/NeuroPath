@@ -19,14 +19,14 @@ const LIT_MS = 1100;
         <span class="nb-cell" [class.lit]="lit() === i"></span>
       }
     </div>
-    <button type="button" class="btn btn-primary btn-lg nb-match" [class.pressed]="pressed()" (click)="press()">Match <small>Space</small></button>
+    <button type="button" class="btn btn-primary btn-lg nb-match" [class.pressed]="pressed()" (click)="press()">Match <small class="kbd-hint">Space</small></button>
     <p class="game-caption">{{ n() }}-back · step <strong>{{ step() }}</strong></p>
   `,
   styles: `
-    .nb-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: min(100%, 300px); margin: 0 auto 16px; }
+    .nb-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: min(100%, 300px, max(180px, 100svh - 360px)); margin: 0 auto 16px; }
     .nb-cell { aspect-ratio: 1; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--border); transition: background 0.15s; }
     .nb-cell.lit { background: var(--primary); border-color: var(--primary); }
-    .nb-match { display: flex; gap: 10px; align-items: center; justify-content: center; margin: 0 auto; min-width: 200px; }
+    .nb-match { display: flex; gap: 10px; align-items: center; justify-content: center; margin: 0 auto; min-width: 200px; height: 56px; touch-action: manipulation; }
     .nb-match small { font-family: var(--mono); font-weight: 400; opacity: 0.7; font-size: 0.72rem; }
     .nb-match.pressed { transform: scale(0.96); filter: brightness(0.9); }
   `,

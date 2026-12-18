@@ -135,6 +135,8 @@ main { flex: 1; }
 }
 @keyframes dot-pulse { 50% { transform: scale(1.15); } }
 @media (prefers-reduced-motion: reduce) { .dot { animation: none; } }
+/* Unread direct messages: same shape as the bonus dot, in the brand colour and without the pulse. */
+.msg-dot { background: var(--primary); color: var(--on-primary); animation: none; }
 .burger { position: relative; }
 .burger-dot { position: absolute; top: 6px; right: 6px; width: 8px; height: 8px; border-radius: 50%; background: #f59e0b; }
 

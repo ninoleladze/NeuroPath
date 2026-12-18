@@ -584,3 +584,27 @@ export interface UserSearchResult {
   relation: FriendRelation;
   requestId: number | null;
 }
+
+// ---- Direct messages ----
+export interface DirectMessage {
+  id: number;
+  senderId: string;
+  senderUserName: string;
+  receiverId: string;
+  content: string;
+  sentAt: string;
+  isRead: boolean;
+}
+
+/** One inbox row from GET /api/messages/conversations. */
+export interface Conversation {
+  otherUserId: string;
+  otherUserName: string;
+  otherAvatarUrl: string | null;
+  lastMessageId: number;
+  lastMessage: string;
+  lastSentAt: string;
+  lastFromMe: boolean;
+  unreadCount: number;
+  isFriend: boolean;
+}

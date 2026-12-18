@@ -54,8 +54,11 @@ public class MessagesController : ApiControllerBase
     public MessagesController(IDirectMessageService messages) => _messages = messages;
 
     [HttpGet("conversations")]
-    public async Task<ActionResult<List<DirectMessageDto>>> GetConversations([FromQuery] int limit = 20)
+    public async Task<ActionResult<List<ConversationDto>>> GetConversations([FromQuery] int limit = 20)
         => Ok(await _messages.GetRecentConversationsAsync(CurrentUserId, limit));
+
+    [HttpGet("unread-count")]
+    public async Task<ActionResult<int>> GetUnreadCount() => Ok(await _messages.GetUnreadCountAsync(CurrentUserId));
 
     [HttpGet("conversations/{otherUserId}")]
     public async Task<ActionResult<List<DirectMessageDto>>> GetConversation(string otherUserId, [FromQuery] int page = 1, [FromQuery] int pageSize = 50)
@@ -66,6 +69,11 @@ public class MessagesController : ApiControllerBase
 
     [HttpPost("{id:int}/read")]
     public async Task<IActionResult> MarkRead(int id) => NoContentOrNotFound(await _messages.MarkReadAsync(id, CurrentUserId));
+
+    /// <summary>Marks the whole conversation with <paramref name="otherUserId"/> as read; returns how many messages changed.</summary>
+    [HttpPost("conversations/{otherUserId}/read")]
+    public async Task<ActionResult<int>> MarkConversationRead(string otherUserId)
+        => Ok(await _messages.MarkConversationReadAsync(CurrentUserId, otherUserId));
 }
 
 [Route("api/teams")]

@@ -20,6 +20,7 @@ const LINKS: Record<string, string> = {
   StreakReminder: '/games',
   EmailVerified: '/profile',
   FriendRequest: '/friends',
+  MessageReceived: '/messages',
 };
 
 const ICONS: Record<string, string> = {

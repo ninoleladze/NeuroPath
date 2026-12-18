@@ -62,6 +62,22 @@ public class DirectMessageDto
     public bool IsRead { get; set; }
 }
 
+/// <summary>One row of the inbox: the other person, the latest message between you, and how many of theirs you haven't read.</summary>
+public class ConversationDto
+{
+    public string OtherUserId { get; set; } = string.Empty;
+    public string OtherUserName { get; set; } = string.Empty;
+    public string? OtherAvatarUrl { get; set; }
+    public int LastMessageId { get; set; }
+    public string LastMessage { get; set; } = string.Empty;
+    public DateTime LastSentAt { get; set; }
+    /// <summary>True when the caller wrote the latest message.</summary>
+    public bool LastFromMe { get; set; }
+    public int UnreadCount { get; set; }
+    /// <summary>Only friends can be messaged; an old conversation with someone you removed stays readable.</summary>
+    public bool IsFriend { get; set; }
+}
+
 public class SendMessageDto
 {
     public string ReceiverId { get; set; } = string.Empty;

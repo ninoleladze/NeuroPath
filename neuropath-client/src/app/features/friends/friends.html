@@ -4,6 +4,10 @@
       <h1>Friends</h1>
       <p>Find people you train with, answer friend requests and keep track of your friends.</p>
     </div>
+    <a routerLink="/messages" class="btn btn-sm messages-btn">
+      <app-icon name="mail" [size]="16" /> Messages
+      @if (messages.unread()) { <span class="count unread" [attr.aria-label]="messages.unread() + ' unread'">{{ messages.unread() > 99 ? '99+' : messages.unread() }}</span> }
+    </a>
   </div>
 
   <!-- Search -->
@@ -138,6 +142,9 @@
                     <button type="button" class="btn btn-sm btn-danger" [disabled]="isBusy('remove:' + f.friendId)" (click)="remove(f)">Remove?</button>
                     <button type="button" class="btn btn-sm btn-ghost" (click)="confirmRemove.set(null)">Keep</button>
                   } @else {
+                    <a class="btn btn-sm" [routerLink]="['/messages', f.friendId]" [attr.aria-label]="'Message ' + f.friendUserName">
+                      <app-icon name="mail" [size]="16" /> <span class="label">Message</span>
+                    </a>
                     <button type="button" class="btn btn-sm btn-ghost" (click)="remove(f)" [attr.aria-label]="'Remove ' + f.friendUserName + ' from friends'">
                       <app-icon name="trash" [size]="16" />
                     </button>

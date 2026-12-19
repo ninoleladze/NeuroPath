@@ -103,4 +103,50 @@ public class DataSeederTests
             Assert.Single(memory.CognitiveSkillBrainAreas);
         }
     }
+
+    [Fact]
+    public async Task Seed_AddsHelpPageFaqs_OnlyWhileThereAreNone()
+    {
+        using var database = new SqliteFileDatabase();
+        database.EnsureCreated();
+
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddDbContext<NeuroPathDbContext>(o => o.UseSqlite(database.ConnectionString));
+        services.AddIdentityCore<User>().AddRoles<Role>().AddEntityFrameworkStores<NeuroPathDbContext>();
+        await using var provider = services.BuildServiceProvider();
+
+        var options = new SeedOptions(ApplyMigrations: false, AdminEmail: null, AdminPassword: "Admin#Seed2026");
+        await provider.SeedAsync(options);
+        await provider.SeedAsync(options);
+
+        int seededCount;
+        await using (var db = database.NewContext())
+        {
+            var categories = await db.FaqCategories.Include(c => c.Faqs).ToListAsync();
+            var faqs = categories.SelectMany(c => c.Faqs).ToList();
+            seededCount = faqs.Count;
+
+            Assert.True(seededCount >= 10);
+            // Seeding twice adds every question and category once.
+            Assert.Equal(faqs.Count, faqs.Select(f => f.Question).Distinct().Count());
+            Assert.Equal(categories.Count, categories.Select(c => c.Name).Distinct().Count());
+            Assert.All(faqs, f => Assert.True(f.IsPublished && f.Question.Length <= 500 && f.Answer.Length > 0));
+            Assert.NotEmpty(categories.Single(c => c.Name == "Account").Faqs);
+            Assert.NotEmpty(categories.Single(c => c.Name == "Points & rewards").Faqs);
+
+            // An admin deletes one question and edits another.
+            db.Faqs.Remove(faqs[0]);
+            faqs[1].Question = "Edited by an admin";
+            await db.SaveChangesAsync();
+        }
+
+        await provider.SeedAsync(options);
+
+        await using (var db = database.NewContext())
+        {
+            Assert.Equal(seededCount - 1, await db.Faqs.CountAsync());
+            Assert.True(await db.Faqs.AnyAsync(f => f.Question == "Edited by an admin"));
+        }
+    }
 }

@@ -1,0 +1,225 @@
+<div class="container page">
+  <div class="page-header">
+    <div>
+      <h1>Help &amp; support</h1>
+      <p>Answers to common questions. Can’t find yours? Send us a message.</p>
+    </div>
+  </div>
+
+  <div class="layout">
+    <!-- ---------- FAQ ---------- -->
+    <section class="faq" aria-labelledby="faq-title">
+      <h2 id="faq-title" class="sr-only">Frequently asked questions</h2>
+
+      <div class="search">
+        <app-icon name="search" [size]="18" />
+        <label for="faq-search" class="sr-only">Search the help questions</label>
+        <input
+          id="faq-search"
+          class="input"
+          type="search"
+          autocomplete="off"
+          placeholder="Search questions"
+          [value]="search()"
+          (input)="search.set($any($event.target).value)"
+        />
+      </div>
+
+      @if (categories().length > 1) {
+        <div class="chips" role="group" aria-label="Filter by topic">
+          <button type="button" class="badge" [class.badge-primary]="categoryId() === null" [attr.aria-pressed]="categoryId() === null" (click)="categoryId.set(null)">
+            All <span class="count">{{ totalQuestions() }}</span>
+          </button>
+          @for (c of categories(); track c.id) {
+            <button type="button" class="badge" [class.badge-primary]="categoryId() === c.id" [attr.aria-pressed]="categoryId() === c.id" (click)="categoryId.set(c.id)">
+              {{ c.name }} <span class="count">{{ c.faqs.length }}</span>
+            </button>
+          }
+        </div>
+      }
+
+      @if (faqs.error()) {
+        <app-api-error [error]="faqs.error()" (retry)="faqs.reload()" />
+      } @else if (faqs.isLoading() && !faqs.hasValue()) {
+        <div class="stack" aria-busy="true" aria-label="Loading questions">
+          <div class="skeleton short"></div>
+          <div class="skeleton short"></div>
+          <div class="skeleton short"></div>
+        </div>
+      } @else if (!categories().length) {
+        <div class="empty">No help articles yet. Use the form to ask us directly.</div>
+      } @else {
+        <p class="sr-only" aria-live="polite">{{ matchCount() }} {{ matchCount() === 1 ? 'question' : 'questions' }} found</p>
+        @for (c of visible(); track c.id) {
+          <div class="group">
+            <h3 class="eyebrow">{{ c.name }}</h3>
+            <div class="items card">
+              @for (f of c.faqs; track f.id) {
+                <details class="item">
+                  <summary>
+                    <span>{{ f.question }}</span>
+                    <svg class="chev" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="m6 9 6 6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  </summary>
+                  <p class="answer pre-line">{{ f.answer }}</p>
+                </details>
+              }
+            </div>
+          </div>
+        } @empty {
+          <div class="empty">
+            <p>No questions match “{{ search() }}”.</p>
+            <button type="button" class="btn btn-sm" (click)="clearFilters()">Show all questions</button>
+          </div>
+        }
+      }
+    </section>
+
+    <!-- ---------- Contact ---------- -->
+    <aside class="contact" aria-labelledby="contact-title">
+      <section class="card">
+        <h2 id="contact-title">Contact us</h2>
+
+        @if (!auth.isLoggedIn()) {
+          <p>Sign in to send a support request or feedback. You’ll see our answer here.</p>
+          <div class="row">
+            <a class="btn btn-primary" routerLink="/login" [queryParams]="{ returnUrl: '/help' }">Log in</a>
+            <a class="btn" routerLink="/register">Create an account</a>
+          </div>
+        } @else {
+          <div class="tabs" role="tablist" aria-label="Contact options">
+            <button type="button" role="tab" id="tab-support" aria-controls="panel-support" [attr.aria-selected]="tab() === 'support'" [class.active]="tab() === 'support'" (click)="tab.set('support')">Get help</button>
+            <button type="button" role="tab" id="tab-feedback" aria-controls="panel-feedback" [attr.aria-selected]="tab() === 'feedback'" [class.active]="tab() === 'feedback'" (click)="tab.set('feedback')">Send feedback</button>
+          </div>
+
+          @if (tab() === 'support') {
+            <form id="panel-support" role="tabpanel" aria-labelledby="tab-support" class="form" [formGroup]="ticketForm" (ngSubmit)="sendTicket()">
+              <div class="field">
+                <label for="subject">Subject</label>
+                <input id="subject" class="input" formControlName="subject" [maxlength]="subjectMax" placeholder="e.g. My streak was reset" />
+                @if (ticketForm.controls.subject.invalid && ticketForm.controls.subject.touched) {
+                  <span class="error" role="alert">Give your request a short subject.</span>
+                }
+              </div>
+              <div class="field">
+                <label for="description">What happened?</label>
+                <textarea id="description" class="input" rows="5" formControlName="description" [maxlength]="messageMax" placeholder="What did you do, what did you expect, and what happened instead?"></textarea>
+                @if (ticketForm.controls.description.invalid && ticketForm.controls.description.touched) {
+                  <span class="error" role="alert">Describe the problem so we can help.</span>
+                }
+                @if (ticketForm.controls.description.value.length > messageMax - 400) {
+                  <span class="hint">{{ messageMax - ticketForm.controls.description.value.length }} characters left</span>
+                }
+              </div>
+              <div class="field">
+                <label for="priority">How urgent is it?</label>
+                <select id="priority" class="input" formControlName="priority">
+                  @for (p of priorities; track p.value) {
+                    <option [value]="p.value">{{ p.label }}</option>
+                  }
+                </select>
+              </div>
+
+              @if (ticketError()) {
+                <div class="alert alert-error" role="alert">{{ ticketError() }}</div>
+              }
+              @if (ticketSent()) {
+                <div class="alert alert-success" role="status">Thanks! Your request was sent. You’ll find our answer under “Your requests”.</div>
+              }
+              <div class="row">
+                <button class="btn btn-primary" type="submit" [disabled]="sending()">{{ sending() ? 'Sending…' : 'Send request' }}</button>
+              </div>
+            </form>
+          } @else {
+            <form id="panel-feedback" role="tabpanel" aria-labelledby="tab-feedback" class="form" [formGroup]="feedbackForm" (ngSubmit)="sendFeedback()">
+              <fieldset class="stars">
+                <legend>How do you like NeuroPath? <span class="hint">(optional)</span></legend>
+                <div class="star-row">
+                  @for (s of stars; track s) {
+                    <label class="star" [class.on]="(feedbackForm.controls.rating.value ?? 0) >= s">
+                      <input type="radio" formControlName="rating" [value]="s" />
+                      <app-icon name="star" [size]="26" />
+                      <span class="sr-only">{{ s }} of 5</span>
+                    </label>
+                  }
+                </div>
+              </fieldset>
+              <div class="field">
+                <label for="fb-category">Topic</label>
+                <select id="fb-category" class="input" formControlName="category">
+                  @for (c of feedbackCategories; track c) {
+                    <option [value]="c">{{ c }}</option>
+                  }
+                </select>
+              </div>
+              <div class="field">
+                <label for="fb-message">Your feedback</label>
+                <textarea id="fb-message" class="input" rows="4" formControlName="message" [maxlength]="messageMax" placeholder="What do you like, and what could be better?"></textarea>
+                @if (feedbackForm.controls.message.invalid && feedbackForm.controls.message.touched) {
+                  <span class="error" role="alert">Write a few words before sending.</span>
+                }
+              </div>
+
+              @if (feedbackError()) {
+                <div class="alert alert-error" role="alert">{{ feedbackError() }}</div>
+              }
+              @if (feedbackSent()) {
+                <div class="alert alert-success" role="status">Thank you! Your feedback helps us make NeuroPath better.</div>
+              }
+              <div class="row">
+                <button class="btn btn-primary" type="submit" [disabled]="feedbackSending()">{{ feedbackSending() ? 'Sending…' : 'Send feedback' }}</button>
+              </div>
+            </form>
+          }
+        }
+      </section>
+
+      @if (auth.isLoggedIn()) {
+        <section class="card" aria-labelledby="requests-title">
+          <div class="row">
+            <h2 id="requests-title">Your requests</h2>
+            <span class="spacer"></span>
+            @if (openTickets()) {
+              <span class="badge badge-warning">{{ openTickets() }} open</span>
+            }
+          </div>
+
+          @if (tickets.error()) {
+            <app-api-error [error]="tickets.error()" (retry)="tickets.reload()" />
+          } @else if (tickets.isLoading() && !tickets.hasValue()) {
+            <div class="skeleton short" aria-busy="true" aria-label="Loading your requests"></div>
+          } @else {
+            <ul class="tickets">
+              @for (t of ticketList(); track t.id) {
+                <li>
+                  <details class="ticket">
+                    <summary>
+                      <span class="ticket-head">
+                        <strong>{{ t.subject }}</strong>
+                        <span class="muted small">Sent {{ when(t.createdAt) | date: 'mediumDate' }}</span>
+                      </span>
+                      <span class="badge" [class]="status(t).badge">{{ status(t).label }}</span>
+                    </summary>
+                    <p class="pre-line small">{{ t.description }}</p>
+                    @if (t.resolution) {
+                      <div class="reply">
+                        <span class="eyebrow">Answer from support</span>
+                        <p class="pre-line small">{{ t.resolution }}</p>
+                        @if (t.resolvedAt) {
+                          <span class="muted small">{{ when(t.resolvedAt) | date: 'medium' }}</span>
+                        }
+                      </div>
+                    } @else {
+                      <p class="muted small">We haven’t answered yet. We’ll reply here.</p>
+                    }
+                  </details>
+                </li>
+              } @empty {
+                <li class="muted small">You haven’t sent any requests yet.</li>
+              }
+            </ul>
+          }
+        </section>
+      }
+    </aside>
+  </div>
+</div>

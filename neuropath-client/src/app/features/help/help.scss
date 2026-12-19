@@ -1,0 +1,139 @@
+.layout {
+  display: grid;
+  gap: 24px;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  align-items: start;
+}
+
+h2 { font-size: 1.2rem; }
+
+/* ---------- Search & topics ---------- */
+.search {
+  position: relative;
+  margin-bottom: 14px;
+
+  app-icon {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--text-muted);
+    pointer-events: none;
+  }
+  .input { padding-left: 38px; height: 44px; }
+}
+
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+.chips button { cursor: pointer; font: inherit; font-size: 0.82rem; height: 30px; }
+.chips .count { font-family: var(--mono); opacity: 0.7; }
+
+.skeleton.short { min-height: 56px; }
+
+/* ---------- Questions ---------- */
+.group + .group { margin-top: 22px; }
+.group .eyebrow { margin: 0 0 8px; }
+
+.items { padding: 0; overflow: hidden; }
+
+.item + .item { border-top: 1px solid var(--border); }
+.item summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 18px;
+  min-height: 48px;
+  cursor: pointer;
+  font-weight: 500;
+  list-style: none;
+  &::-webkit-details-marker { display: none; }
+  &:hover { background: var(--surface-2); }
+  &:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+  span { flex: 1; }
+}
+.chev { flex: none; color: var(--text-muted); transition: transform 0.15s ease; }
+.item[open] .chev { transform: rotate(180deg); }
+.item[open] summary { color: var(--primary); }
+.answer {
+  margin: 0;
+  padding: 0 18px 16px;
+  color: var(--text-muted);
+  line-height: 1.6;
+}
+
+.empty p { margin: 0 0 12px; }
+
+/* ---------- Contact ---------- */
+.contact { display: flex; flex-direction: column; gap: 16px; position: sticky; top: 84px; }
+.contact .tabs { margin-bottom: 16px; }
+.contact > .card > p { margin-bottom: 14px; }
+textarea.input { min-height: 0; resize: vertical; }
+select.input { cursor: pointer; }
+
+.stars {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+  legend { font-weight: 500; font-size: 0.88rem; margin-bottom: 6px; padding: 0; }
+  .hint { color: var(--text-muted); font-size: 0.8rem; font-weight: 400; }
+}
+.star-row { display: flex; gap: 4px; }
+.star {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-sm);
+  color: var(--border-strong);
+  cursor: pointer;
+  transition: color 0.12s ease, transform 0.12s ease;
+
+  input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+  &:hover { transform: scale(1.08); }
+  &.on { color: var(--warning); }
+  &.on ::ng-deep svg { fill: currentColor; }
+  &:has(input:focus-visible) { outline: 2px solid var(--primary); outline-offset: 1px; }
+}
+
+/* ---------- Your requests ---------- */
+.tickets { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.ticket {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-elev);
+
+  summary {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    cursor: pointer;
+    list-style: none;
+    &::-webkit-details-marker { display: none; }
+    &:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; border-radius: var(--radius-sm); }
+  }
+  > p, > .reply { margin: 0 12px 12px; }
+}
+.ticket-head { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ticket-head strong { overflow-wrap: anywhere; font-weight: 500; }
+.reply {
+  padding: 10px 12px;
+  border-left: 3px solid var(--primary);
+  border-radius: var(--radius-sm);
+  background: var(--primary-soft);
+  .eyebrow { margin: 0 0 4px; }
+  p { margin: 0 0 4px; color: var(--text); }
+}
+
+@media (max-width: 900px) {
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .contact { position: static; }
+}
+
+@media (max-width: 600px) {
+  .chips { flex-wrap: nowrap; overflow-x: auto; margin-inline: -16px; padding: 0 16px 4px; scrollbar-width: none; }
+  .chips button { flex: none; }
+  .item summary { padding: 14px; }
+  .answer { padding: 0 14px 14px; }
+}

@@ -199,6 +199,33 @@ public static class DataSeeder
         await EnsureGameExercisesAsync(db);
         await EnsureQuizzesAsync(db);
         await EnsureBrainAreaContentAsync(db);
+        await EnsureFaqsAsync(db);
+    }
+
+    /// <summary>
+    /// Adds the built-in Help page questions, creating any missing FAQ category by name. Runs only while the
+    /// database has no FAQs at all, so questions that admins wrote, edited or deleted are never brought back.
+    /// </summary>
+    private static async Task EnsureFaqsAsync(NeuroPathDbContext db)
+    {
+        if (await db.Faqs.AnyAsync()) return;
+
+        var categories = await db.FaqCategories.ToListAsync();
+        foreach (var spec in FaqSeed.Categories)
+        {
+            var category = categories.FirstOrDefault(c => c.Name == spec.Name);
+            if (category == null)
+            {
+                category = new FaqCategory { Name = spec.Name, DisplayOrder = spec.DisplayOrder };
+                db.FaqCategories.Add(category);
+                categories.Add(category);
+            }
+
+            for (var i = 0; i < spec.Faqs.Length; i++)
+                category.Faqs.Add(new Faq { Question = spec.Faqs[i].Question, Answer = spec.Faqs[i].Answer, DisplayOrder = i + 1 });
+        }
+
+        await db.SaveChangesAsync();
     }
 
     /// <summary>

@@ -4,6 +4,7 @@ using NeuroPath.Core.Enums;
 using NeuroPath.Core.Exceptions;
 using NeuroPath.Core.Interfaces;
 using NeuroPath.Core.Models.Domain.Admin;
+using NeuroPath.Core.Models.Domain.Communication;
 using NeuroPath.Core.Models.DTOs.Admin;
 
 namespace NeuroPath.Core.Services;
@@ -14,10 +15,17 @@ public class SupportTicketService : ISupportTicketService
 
     public SupportTicketService(INeuroPathDbContext db) => _db = db;
 
-    public async Task<List<SupportTicketDto>> GetAllAsync(int page = 1, int pageSize = 20)
+    /// <summary>Longest text a notification message can hold (see NotificationConfiguration).</summary>
+    private const int NotificationMessageMax = 1000;
+
+    public async Task<List<SupportTicketDto>> GetAllAsync(int page = 1, int pageSize = 20, TicketStatus? status = null)
     {
         var (skip, take) = Paging.Normalize(page, pageSize);
-        return await _db.SupportTickets.AsNoTracking()
+        var query = _db.SupportTickets.AsNoTracking();
+        if (status.HasValue)
+            query = query.Where(t => t.Status == status.Value);
+
+        return await query
             .OrderBy(t => t.Status).ThenByDescending(t => t.Priority).ThenBy(t => t.CreatedAt)
             .Skip(skip).Take(take)
             .Select(t => new SupportTicketDto
@@ -30,11 +38,29 @@ public class SupportTicketService : ISupportTicketService
                 Priority = t.Priority,
                 Status = t.Status,
                 AssignedToUserId = t.AssignedToUserId,
+                AssignedToUserName = t.AssignedTo != null ? t.AssignedTo.UserName : null,
                 Resolution = t.Resolution,
                 CreatedAt = t.CreatedAt,
                 ResolvedAt = t.ResolvedAt
             })
             .ToListAsync();
+    }
+
+    public async Task<SupportTicketCountsDto> GetCountsAsync()
+    {
+        var counts = await _db.SupportTickets.AsNoTracking()
+            .GroupBy(t => t.Status)
+            .Select(g => new { Status = g.Key, Count = g.Count() })
+            .ToListAsync();
+
+        int Count(TicketStatus status) => counts.FirstOrDefault(c => c.Status == status)?.Count ?? 0;
+        return new SupportTicketCountsDto
+        {
+            Open = Count(TicketStatus.Open),
+            InProgress = Count(TicketStatus.InProgress),
+            Resolved = Count(TicketStatus.Resolved),
+            Closed = Count(TicketStatus.Closed)
+        };
     }
 
     public async Task<List<SupportTicketDto>> GetUserTicketsAsync(string userId)
@@ -89,13 +115,37 @@ public class SupportTicketService : ISupportTicketService
                 .SetProperty(t => t.UpdatedAt, DateTime.UtcNow)) > 0;
     }
 
+    /// <summary>
+    /// Saves the answer, marks the ticket resolved and tells its author through a notification
+    /// (they read the full answer under "Your requests" on the Help page).
+    /// </summary>
     public async Task<bool> ResolveAsync(int id, string resolution, string resolverUserId)
-        => await _db.SupportTickets
-            .Where(t => t.Id == id && t.Status != TicketStatus.Closed)
-            .ExecuteUpdateAsync(s => s
-                .SetProperty(t => t.Resolution, resolution)
-                .SetProperty(t => t.Status, TicketStatus.Resolved)
-                .SetProperty(t => t.AssignedToUserId, t => t.AssignedToUserId ?? resolverUserId)
-                .SetProperty(t => t.ResolvedAt, DateTime.UtcNow)
-                .SetProperty(t => t.UpdatedAt, DateTime.UtcNow)) > 0;
+    {
+        var ticket = await _db.SupportTickets.FirstOrDefaultAsync(t => t.Id == id && t.Status != TicketStatus.Closed);
+        if (ticket == null) return false;
+
+        var now = DateTime.UtcNow;
+        var wasResolved = ticket.Status == TicketStatus.Resolved;
+        ticket.Resolution = resolution;
+        ticket.Status = TicketStatus.Resolved;
+        ticket.AssignedToUserId ??= resolverUserId;
+        ticket.ResolvedAt = now;
+        ticket.UpdatedAt = now;
+
+        _db.Notifications.Add(new Notification
+        {
+            UserId = ticket.UserId,
+            Title = wasResolved ? "Your support request was updated" : "Your support request was answered",
+            Message = Truncate($"\"{ticket.Subject}\": {resolution}", NotificationMessageMax),
+            Type = NotificationType.SupportReply,
+            ReferenceId = ticket.Id,
+            ReferenceType = nameof(SupportTicket)
+        });
+
+        await _db.SaveChangesAsync();
+        return true;
+    }
+
+    private static string Truncate(string value, int max)
+        => value.Length <= max ? value : value[..(max - 1)].TrimEnd() + "…";
 }

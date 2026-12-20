@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using NeuroPath.Core.Common;
+using NeuroPath.Core.Enums;
 using NeuroPath.Core.Interfaces;
 using NeuroPath.Core.Models.DTOs.Admin;
 
@@ -19,8 +20,12 @@ public class FeedbackController : ApiControllerBase
 
     [HttpGet]
     [Authorize(Roles = AppRoles.Admin)]
-    public async Task<ActionResult<List<FeedbackDto>>> GetAll([FromQuery] int page = 1, [FromQuery] int pageSize = 20)
-        => Ok(await _feedback.GetAllAsync(page, pageSize));
+    public async Task<ActionResult<List<FeedbackDto>>> GetAll([FromQuery] int page = 1, [FromQuery] int pageSize = 20, [FromQuery] bool? reviewed = null)
+        => Ok(await _feedback.GetAllAsync(page, pageSize, reviewed));
+
+    [HttpGet("counts")]
+    [Authorize(Roles = AppRoles.Admin)]
+    public async Task<ActionResult<FeedbackCountsDto>> GetCounts() => Ok(await _feedback.GetCountsAsync());
 
     [HttpPost("{id:int}/respond")]
     [Authorize(Roles = AppRoles.Admin)]
@@ -64,8 +69,12 @@ public class SupportTicketsController : ApiControllerBase
 
     [HttpGet]
     [Authorize(Roles = AppRoles.Admin)]
-    public async Task<ActionResult<List<SupportTicketDto>>> GetAll([FromQuery] int page = 1, [FromQuery] int pageSize = 20)
-        => Ok(await _tickets.GetAllAsync(page, pageSize));
+    public async Task<ActionResult<List<SupportTicketDto>>> GetAll([FromQuery] int page = 1, [FromQuery] int pageSize = 20, [FromQuery] TicketStatus? status = null)
+        => Ok(await _tickets.GetAllAsync(page, pageSize, status));
+
+    [HttpGet("counts")]
+    [Authorize(Roles = AppRoles.Admin)]
+    public async Task<ActionResult<SupportTicketCountsDto>> GetCounts() => Ok(await _tickets.GetCountsAsync());
 
     [HttpPut("{id:int}/assign")]
     [Authorize(Roles = AppRoles.Admin)]

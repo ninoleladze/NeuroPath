@@ -4,6 +4,9 @@
       <h1>Help &amp; support</h1>
       <p>Answers to common questions. Can’t find yours? Send us a message.</p>
     </div>
+    @if (auth.isAdmin()) {
+      <a class="btn" routerLink="/admin/support"><app-icon name="mail" [size]="16" /> Support inbox</a>
+    }
   </div>
 
   <div class="layout">

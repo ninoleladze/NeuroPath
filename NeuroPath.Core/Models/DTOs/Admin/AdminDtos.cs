@@ -101,6 +101,7 @@ public class SupportTicketDto
     public TicketPriority Priority { get; set; }
     public TicketStatus Status { get; set; }
     public string? AssignedToUserId { get; set; }
+    public string? AssignedToUserName { get; set; }
     public string? Resolution { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime? ResolvedAt { get; set; }
@@ -203,6 +204,21 @@ public class ChallengeLeaderboardEntryDto
     public int EarnedPoints { get; set; }
     public int CompletedExercises { get; set; }
     public string Status { get; set; } = string.Empty;
+}
+
+/// <summary>How many tickets are in each status; drives the admin support inbox tabs.</summary>
+public class SupportTicketCountsDto
+{
+    public int Open { get; set; }
+    public int InProgress { get; set; }
+    public int Resolved { get; set; }
+    public int Closed { get; set; }
+}
+
+public class FeedbackCountsDto
+{
+    public int Total { get; set; }
+    public int Unreviewed { get; set; }
 }
 
 public class FeedbackResponseDto

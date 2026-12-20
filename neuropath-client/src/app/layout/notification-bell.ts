@@ -14,6 +14,7 @@ const POLL_MS = 60_000;
 /** Where a notification leads, by type. Types without a page in the client stay plain text. */
 const LINKS: Record<string, string> = {
   AchievementUnlocked: '/profile',
+  SupportReply: '/help',
   CertificateEarned: '/courses',
   LevelUp: '/dashboard',
   RewardEarned: '/bonus',
@@ -34,6 +35,7 @@ const ICONS: Record<string, string> = {
   TeamInvite: 'user',
   MessageReceived: 'mail',
   EmailVerified: 'check',
+  SupportReply: 'mail',
 };
 
 /** Nav-bar bell with an unread badge and a dropdown of the latest notifications. */

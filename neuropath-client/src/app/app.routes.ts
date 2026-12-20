@@ -1,6 +1,6 @@
 import { inject } from '@angular/core';
 import { Router, Routes } from '@angular/router';
-import { authGuard, guestGuard } from './core/guards';
+import { adminGuard, authGuard, guestGuard } from './core/guards';
 import { Shell } from './layout/shell';
 
 export const routes: Routes = [
@@ -39,6 +39,9 @@ export const routes: Routes = [
       { path: 'quizzes/:id', title: 'Quiz · NeuroPath', canActivate: [authGuard], loadComponent: () => import('./features/quizzes/quiz-play').then((m) => m.QuizPlay) },
       { path: 'profile', title: 'Profile · NeuroPath', canActivate: [authGuard], loadComponent: () => import('./features/profile/profile').then((m) => m.Profile) },
       { path: 'achievements', title: 'Achievements · NeuroPath', canActivate: [authGuard], loadComponent: () => import('./features/achievements/achievements').then((m) => m.Achievements) },
+
+      // Admin
+      { path: 'admin/support', title: 'Support inbox · NeuroPath', canActivate: [adminGuard], loadComponent: () => import('./features/admin/support-inbox').then((m) => m.SupportInbox) },
 
       { path: '**', redirectTo: '' },
     ],

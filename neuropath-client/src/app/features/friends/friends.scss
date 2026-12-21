@@ -20,6 +20,11 @@ h2 {
   font-weight: 500;
 }
 
+.messages-btn {
+  gap: 6px;
+  .unread { background: var(--primary); color: var(--on-primary); font-weight: 700; }
+}
+
 /* ---------- Search ---------- */
 .search-card { margin-bottom: 16px; }
 .search { position: relative; }
@@ -122,9 +127,11 @@ h2 {
 
 @media (max-width: 480px) {
   /* Two actions go under the name so long names and both buttons fit; a single one stays inline. */
-  .person:has(.acts > :nth-child(2)) {
+  .person:has(.acts > :nth-child(2)):not(:has(.acts > a.btn)) {
     flex-wrap: wrap;
     .acts { width: 100%; padding-left: 52px; }
     .acts .btn { flex: 1; }
   }
+  /* A friend's Message + Remove stay inline as two icon buttons. */
+  .acts .label { display: none; }
 }

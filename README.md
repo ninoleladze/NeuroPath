@@ -24,7 +24,7 @@ NeuroPath is a full-stack brain-training and learning platform: an ASP.NET Core 
 
 ## Brain games
 
-Fourteen short, timed games run in the browser and score the player automatically. Signed-in players get points and streak credit for every finished run, and guests can play without an account. The layout is built phone-first: the games hub shows two cards per row on a phone and three on desktop, and a running game takes over the screen. Most games get harder as you improve, and the keyboard works as well as touch.
+Sixteen short, timed games run in the browser and score the player automatically. Signed-in players get points and streak credit for every finished run, and guests can play without an account. The layout is built phone-first: the games hub shows two cards per row on a phone and three on desktop, and a running game takes over the screen. Most games get harder as you improve, and the keyboard works as well as touch.
 
 | Game | Trains | What you do |
 |---|---|---|
@@ -42,6 +42,8 @@ Fourteen short, timed games run in the browser and score the player automaticall
 | Which Is Bigger? | Logic | Pick the bigger number or sum; later levels mix +, − and × |
 | Mini Sudoku | Logic | Solve 4×4 Sudoku puzzles |
 | Word Scramble | Language | Unscramble the letters into a word |
+| Word Link | Creativity | Find the one word that links three others (cottage · swiss · cake → cheese) |
+| Emotion Match | Emotional intelligence | Name the feeling in a short everyday situation, then read other people's feelings from small clues |
 
 Each game reports a score, accuracy and best streak. The client saves the result as an exercise log, and the API turns it into points and brain-area experience. Every game is an exercise in the database, matched to its game in the client by title, and the seeder adds missing ones on start-up.
 
@@ -93,7 +95,7 @@ PostgreSQL (Neon, Frankfurt)           Brevo (transactional e-mail)
 
 - **Learning**: course modules with lessons, articles, quizzes, daily tips and an FAQ
 - **Brain knowledge base**: brain areas and regions, neurotransmitters and cognitive skills
-- **Brain games**: fourteen timed, phone-friendly games (memory, attention, logic, language, speed) with automatic scoring and rising difficulty
+- **Brain games**: sixteen timed, phone-friendly games (memory, attention, logic, language, speed, creativity, emotional intelligence) with automatic scoring and rising difficulty
 - **Training**: exercises with hints and reviews, training plans, daily sessions and skill assessments
 - **Progress**: brain-area levels and XP, progress snapshots, mood logs, an activity log and reports
 - **Gamification**: points ledger, streaks, achievements, certificates, a weekly challenge and a shop

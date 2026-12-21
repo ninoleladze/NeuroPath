@@ -14,11 +14,12 @@ import { GoNoGo } from './go-no-go';
 import { NBack } from './n-back';
 import { OddOneOut } from './odd-one-out';
 import { ArrowFocus, BiggerNumber, SameDifferent } from './two-choice';
+import { EmotionMatch, WordLink } from './choice-games';
 
 /** Runs one timed game: 3-2-1 countdown, HUD with score/accuracy/streak, time bar, then emits the result. */
 @Component({
   selector: 'app-game-player',
-  imports: [Icon, MemoryMatch, ColorClash, NumberHunt, GridRecall, WordScramble, DigitSpan, MathSprint, MiniSudoku, OddOneOut, NBack, GoNoGo, SameDifferent, BiggerNumber, ArrowFocus],
+  imports: [Icon, MemoryMatch, ColorClash, NumberHunt, GridRecall, WordScramble, DigitSpan, MathSprint, MiniSudoku, OddOneOut, NBack, GoNoGo, SameDifferent, BiggerNumber, ArrowFocus, WordLink, EmotionMatch],
   providers: [GameState],
   template: `
     <div class="gp">
@@ -59,6 +60,8 @@ import { ArrowFocus, BiggerNumber, SameDifferent } from './two-choice';
               @case ('same-different') { <app-same-different /> }
               @case ('bigger-number') { <app-bigger-number /> }
               @case ('arrow-focus') { <app-arrow-focus /> }
+              @case ('word-link') { <app-word-link /> }
+              @case ('emotion-match') { <app-emotion-match /> }
             }
           }
           @case ('over') {

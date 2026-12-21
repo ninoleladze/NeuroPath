@@ -337,6 +337,12 @@ public static class DataSeeder
             new GameExerciseSpec("Arrow Focus", "Ignore the distracting arrows",
                 "A row of arrows appears. Answer the direction of the middle arrow only — the arrows around it often point the other way.",
                 2, 80, "Speed Test", 2, new[] { ("Attention", 5, true), ("Processing Speed", 3, false) }),
+            new GameExerciseSpec("Word Link", "Find the word that links three others",
+                "Three words appear, for example cottage, swiss and cake. Pick the one word that goes with all three (cheese). Harder links unlock as you answer correctly; wrong answers cost points.",
+                2, 80, "Creative Thinking", 2, new[] { ("Creativity", 5, true), ("Language", 3, false) }),
+            new GameExerciseSpec("Emotion Match", "Name the feeling in everyday situations",
+                "Read a short situation and pick the emotion that fits it best. Later rounds ask how other people feel from small clues such as a glance at the clock or crossed arms.",
+                2, 70, "Language Processing", 1, new[] { ("Emotional Intelligence", 5, true), ("Language", 2, false) }),
         };
 
         var existing = (await db.Exercises.Select(e => e.Title).ToListAsync()).ToHashSet();

@@ -16,7 +16,8 @@ Interactive documentation is served at `/swagger` in the Development environment
 | Method | Route | Access |
 |---|---|---|
 | POST | `/api/feedback` | Signed in |
-| GET | `/api/feedback` | Admin |
+| GET | `/api/feedback?reviewed=false` | Admin |
+| GET | `/api/feedback/counts` | Admin |
 | POST | `/api/feedback/{id}/respond` | Admin |
 
 ## `/api/reports`
@@ -33,9 +34,12 @@ Interactive documentation is served at `/swagger` in the Development environment
 |---|---|---|
 | GET | `/api/support-tickets/mine` | Signed in |
 | POST | `/api/support-tickets` | Signed in |
-| GET | `/api/support-tickets` | Admin |
+| GET | `/api/support-tickets?status=Open` | Admin |
+| GET | `/api/support-tickets/counts` | Admin |
 | PUT | `/api/support-tickets/{id}/assign` | Admin |
 | PUT | `/api/support-tickets/{id}/resolve` | Admin |
+
+Resolving a ticket or responding to feedback sends the author a `SupportReply` notification.
 
 ## `/api/activity-logs`
 

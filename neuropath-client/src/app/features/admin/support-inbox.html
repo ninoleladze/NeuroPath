@@ -1,0 +1,218 @@
+<div class="container page">
+  <div class="page-header">
+    <div>
+      <p class="eyebrow">Admin</p>
+      <h1>Support inbox</h1>
+      <p>Answer support requests and feedback. Each answer reaches the user as a notification, and ticket answers also show on their <a routerLink="/help">Help page</a>.</p>
+    </div>
+  </div>
+
+  <div class="tabs inbox-tabs" role="tablist" aria-label="Inbox">
+    <button type="button" role="tab" id="tab-tickets" aria-controls="panel-tickets" [attr.aria-selected]="tab() === 'tickets'" [class.active]="tab() === 'tickets'" (click)="tab.set('tickets')">
+      Tickets
+      @if (waitingTickets()) { <span class="count-pill" [attr.aria-label]="waitingTickets() + ' waiting'">{{ waitingTickets() }}</span> }
+    </button>
+    <button type="button" role="tab" id="tab-feedback" aria-controls="panel-feedback" [attr.aria-selected]="tab() === 'feedback'" [class.active]="tab() === 'feedback'" (click)="tab.set('feedback')">
+      Feedback
+      @if (unreviewed()) { <span class="count-pill" [attr.aria-label]="unreviewed() + ' need a reply'">{{ unreviewed() }}</span> }
+    </button>
+  </div>
+
+  <p class="sr-only" aria-live="polite">{{ flash() }}</p>
+  @if (flash(); as message) {
+    <div class="alert alert-success row flash" role="status">
+      <app-icon name="check" [size]="18" />
+      <span>{{ message }}</span>
+      <span class="spacer"></span>
+      <button type="button" class="dismiss" aria-label="Dismiss" (click)="flash.set(null)"><app-icon name="x" [size]="16" /></button>
+    </div>
+  }
+
+  @if (tab() === 'tickets') {
+    <section id="panel-tickets" role="tabpanel" aria-labelledby="tab-tickets">
+      <div class="chips" role="group" aria-label="Filter tickets by status">
+        @for (f of ticketFilters(); track f.value) {
+          <button type="button" class="badge" [class.badge-primary]="ticketFilter() === f.value" [attr.aria-pressed]="ticketFilter() === f.value" (click)="setTicketFilter(f.value)">
+            {{ f.label }} @if (f.count !== null) { <span class="count">{{ f.count }}</span> }
+          </button>
+        }
+      </div>
+
+      @if (tickets.error()) {
+        <app-api-error [error]="tickets.error()" (retry)="tickets.reload()" />
+      } @else if (tickets.isLoading() && !tickets.hasValue()) {
+        <div class="stack" aria-busy="true" aria-label="Loading tickets">
+          <div class="skeleton row-skeleton"></div>
+          <div class="skeleton row-skeleton"></div>
+          <div class="skeleton row-skeleton"></div>
+        </div>
+      } @else {
+        <ul class="list" [attr.aria-busy]="tickets.isLoading()">
+          @for (t of ticketList(); track t.id) {
+            @let key = 'ticket-' + t.id;
+            <li>
+              <details class="entry card" [open]="t.status === 'Open' || t.status === 'InProgress'">
+                <summary>
+                  <span class="entry-head">
+                    <strong>{{ t.subject }}</strong>
+                    <span class="muted small meta">
+                      <span><app-icon name="user" [size]="14" /> {{ t.userName }}</span>
+                      <span><app-icon name="clock" [size]="14" /> {{ when(t.createdAt) | date: 'medium' }}</span>
+                      @if (t.assignedToUserName) {
+                        <span>Handled by {{ isMine(t) ? 'you' : t.assignedToUserName }}</span>
+                      }
+                    </span>
+                  </span>
+                  <span class="badges">
+                    @if (priority(t).badge) { <span class="badge" [class]="priority(t).badge">{{ priority(t).label }}</span> }
+                    <span class="badge" [class]="status(t).badge">{{ status(t).label }}</span>
+                  </span>
+                </summary>
+
+                <div class="entry-body">
+                  <p class="pre-line message">{{ t.description }}</p>
+
+                  @if (t.status === 'Closed') {
+                    @if (t.resolution) {
+                      <div class="reply">
+                        <span class="eyebrow">Answer</span>
+                        <p class="pre-line small">{{ t.resolution }}</p>
+                      </div>
+                    }
+                    <p class="muted small">This ticket is closed and can no longer be changed.</p>
+                  } @else {
+                    <div class="field">
+                      <label [for]="key + '-answer'">{{ t.resolution ? 'Your answer' : 'Answer' }}</label>
+                      <textarea
+                        [id]="key + '-answer'"
+                        class="input"
+                        rows="4"
+                        [attr.maxlength]="answerMax"
+                        placeholder="Explain what you did or what the user should try."
+                        [value]="draft(key, t.resolution)"
+                        (input)="setDraft(key, $any($event.target).value)"
+                      ></textarea>
+                      @if (t.resolvedAt) {
+                        <span class="hint">Answered {{ when(t.resolvedAt) | date: 'medium' }}</span>
+                      }
+                    </div>
+
+                    @if (errorFor(key); as error) {
+                      <div class="alert alert-error" role="alert">{{ error }}</div>
+                    }
+
+                    <div class="row actions">
+                      <button type="button" class="btn btn-primary" [disabled]="busy() === key" (click)="resolve(t)">
+                        {{ busy() === key ? 'Saving…' : t.status === 'Resolved' ? 'Update answer' : 'Send answer & resolve' }}
+                      </button>
+                      @if (t.status === 'Open' || (t.status === 'InProgress' && !isMine(t))) {
+                        <button type="button" class="btn" [disabled]="busy() === key" (click)="assignToMe(t)">Take it</button>
+                      }
+                    </div>
+                  }
+                </div>
+              </details>
+            </li>
+          } @empty {
+            <li class="empty">
+              @if (ticketFilter() === 'Open') { No open tickets. Everyone has an answer. }
+              @else { No tickets here. }
+            </li>
+          }
+        </ul>
+
+        @if (moreTickets()) {
+          <div class="more">
+            <button type="button" class="btn" [disabled]="tickets.isLoading()" (click)="showMoreTickets()">
+              {{ tickets.isLoading() ? 'Loading…' : 'Show more' }}
+            </button>
+          </div>
+        }
+      }
+    </section>
+  } @else {
+    <section id="panel-feedback" role="tabpanel" aria-labelledby="tab-feedback">
+      <div class="chips" role="group" aria-label="Filter feedback">
+        @for (f of feedbackFilters(); track f.value) {
+          <button type="button" class="badge" [class.badge-primary]="feedbackFilter() === f.value" [attr.aria-pressed]="feedbackFilter() === f.value" (click)="setFeedbackFilter(f.value)">
+            {{ f.label }} @if (f.count !== null) { <span class="count">{{ f.count }}</span> }
+          </button>
+        }
+      </div>
+
+      @if (feedback.error()) {
+        <app-api-error [error]="feedback.error()" (retry)="feedback.reload()" />
+      } @else if (feedback.isLoading() && !feedback.hasValue()) {
+        <div class="stack" aria-busy="true" aria-label="Loading feedback">
+          <div class="skeleton row-skeleton"></div>
+          <div class="skeleton row-skeleton"></div>
+        </div>
+      } @else {
+        <ul class="list" [attr.aria-busy]="feedback.isLoading()">
+          @for (f of feedbackList(); track f.id) {
+            @let key = 'feedback-' + f.id;
+            <li class="entry card feedback">
+              <div class="entry-top">
+                <span class="entry-head">
+                  <strong>{{ f.category }}</strong>
+                  <span class="muted small meta">
+                    <span><app-icon name="user" [size]="14" /> {{ f.userName }}</span>
+                    <span><app-icon name="clock" [size]="14" /> {{ when(f.createdAt) | date: 'medium' }}</span>
+                  </span>
+                </span>
+                <span class="badges">
+                  @if (f.rating) {
+                    <span class="rating" [attr.aria-label]="'Rated ' + f.rating + ' of 5'">
+                      @for (s of stars; track s) {
+                        <app-icon name="star" [size]="14" [class.on]="s <= f.rating!" />
+                      }
+                    </span>
+                  }
+                  <span class="badge" [class.badge-success]="f.isReviewed" [class.badge-warning]="!f.isReviewed">{{ f.isReviewed ? 'Answered' : 'New' }}</span>
+                </span>
+              </div>
+
+              <p class="pre-line message">{{ f.message }}</p>
+
+              <div class="field">
+                <label [for]="key + '-reply'">{{ f.adminResponse ? 'Your reply' : 'Reply' }}</label>
+                <textarea
+                  [id]="key + '-reply'"
+                  class="input"
+                  rows="3"
+                  [attr.maxlength]="answerMax"
+                  placeholder="Thank them, or tell them what happens next."
+                  [value]="draft(key, f.adminResponse)"
+                  (input)="setDraft(key, $any($event.target).value)"
+                ></textarea>
+              </div>
+
+              @if (errorFor(key); as error) {
+                <div class="alert alert-error" role="alert">{{ error }}</div>
+              }
+
+              <div class="row actions">
+                <button type="button" class="btn btn-primary" [disabled]="busy() === key" (click)="respond(f)">
+                  {{ busy() === key ? 'Sending…' : f.adminResponse ? 'Update reply' : 'Send reply' }}
+                </button>
+              </div>
+            </li>
+          } @empty {
+            <li class="empty">
+              @if (feedbackFilter() === 'unreviewed') { All feedback has a reply. }
+              @else { No feedback here yet. }
+            </li>
+          }
+        </ul>
+
+        @if (moreFeedback()) {
+          <div class="more">
+            <button type="button" class="btn" [disabled]="feedback.isLoading()" (click)="showMoreFeedback()">
+              {{ feedback.isLoading() ? 'Loading…' : 'Show more' }}
+            </button>
+          </div>
+        }
+      }
+    </section>
+  }
+</div>

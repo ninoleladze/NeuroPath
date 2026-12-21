@@ -1,7 +1,9 @@
 using Microsoft.EntityFrameworkCore;
 using NeuroPath.Core.Common;
+using NeuroPath.Core.Enums;
 using NeuroPath.Core.Interfaces;
 using NeuroPath.Core.Models.Domain.Admin;
+using NeuroPath.Core.Models.Domain.Communication;
 using NeuroPath.Core.Models.DTOs.Admin;
 
 namespace NeuroPath.Core.Services;
@@ -12,10 +14,17 @@ public class FeedbackService : IFeedbackService
 
     public FeedbackService(INeuroPathDbContext db) => _db = db;
 
-    public async Task<List<FeedbackDto>> GetAllAsync(int page = 1, int pageSize = 20)
+    /// <summary>Longest text a notification message can hold (see NotificationConfiguration).</summary>
+    private const int NotificationMessageMax = 1000;
+
+    public async Task<List<FeedbackDto>> GetAllAsync(int page = 1, int pageSize = 20, bool? reviewed = null)
     {
         var (skip, take) = Paging.Normalize(page, pageSize);
-        return await _db.Feedbacks.AsNoTracking()
+        var query = _db.Feedbacks.AsNoTracking();
+        if (reviewed.HasValue)
+            query = query.Where(f => f.IsReviewed == reviewed.Value);
+
+        return await query
             .OrderByDescending(f => f.CreatedAt)
             .Skip(skip).Take(take)
             .Select(f => new FeedbackDto
@@ -33,6 +42,12 @@ public class FeedbackService : IFeedbackService
             })
             .ToListAsync();
     }
+
+    public async Task<FeedbackCountsDto> GetCountsAsync() => new()
+    {
+        Total = await _db.Feedbacks.CountAsync(),
+        Unreviewed = await _db.Feedbacks.CountAsync(f => !f.IsReviewed)
+    };
 
     public async Task<FeedbackDto> CreateAsync(CreateFeedbackDto dto, string userId)
     {
@@ -55,10 +70,33 @@ public class FeedbackService : IFeedbackService
         };
     }
 
+    /// <summary>
+    /// Saves the admin's reply, marks the feedback reviewed and sends the reply to its author as a
+    /// notification (the Help page doesn't list past feedback, so the notification carries the text).
+    /// </summary>
     public async Task<bool> RespondAsync(int id, string response)
-        => await _db.Feedbacks.Where(f => f.Id == id)
-            .ExecuteUpdateAsync(s => s
-                .SetProperty(f => f.AdminResponse, response)
-                .SetProperty(f => f.IsReviewed, true)
-                .SetProperty(f => f.ReviewedAt, DateTime.UtcNow)) > 0;
+    {
+        var feedback = await _db.Feedbacks.FirstOrDefaultAsync(f => f.Id == id);
+        if (feedback == null) return false;
+
+        feedback.AdminResponse = response;
+        feedback.IsReviewed = true;
+        feedback.ReviewedAt = DateTime.UtcNow;
+
+        _db.Notifications.Add(new Notification
+        {
+            UserId = feedback.UserId,
+            Title = "Thanks for your feedback",
+            Message = Truncate(response, NotificationMessageMax),
+            Type = NotificationType.SupportReply,
+            ReferenceId = feedback.Id,
+            ReferenceType = nameof(Feedback)
+        });
+
+        await _db.SaveChangesAsync();
+        return true;
+    }
+
+    private static string Truncate(string value, int max)
+        => value.Length <= max ? value : value[..(max - 1)].TrimEnd() + "…";
 }

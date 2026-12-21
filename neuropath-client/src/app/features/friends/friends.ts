@@ -1,9 +1,10 @@
 import { DatePipe, DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import { httpResource } from '@angular/common/http';
 import { Component, DestroyRef, computed, inject, signal } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ApiService } from '../../core/api.service';
 import { errorMessage } from '../../core/errors';
+import { MessagesStore } from '../../core/messages.store';
 import { Friend, FriendRequest, SentFriendRequest, UserSearchResult } from '../../core/models';
 import { parseUtc } from '../../core/time';
 import { ApiError } from '../../shared/api-error';
@@ -15,7 +16,7 @@ const SEARCH_DELAY_MS = 300;
 /** Friends: find people by user name, answer friend requests, see who you asked and manage your friends. */
 @Component({
   selector: 'app-friends',
-  imports: [DatePipe, DecimalPipe, NgTemplateOutlet, ApiError, Icon],
+  imports: [DatePipe, DecimalPipe, NgTemplateOutlet, RouterLink, ApiError, Icon],
   templateUrl: './friends.html',
   styleUrl: './friends.scss',
 })
@@ -23,6 +24,7 @@ export class Friends {
   private readonly api = inject(ApiService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+  protected readonly messages = inject(MessagesStore);
 
   protected readonly minSearch = MIN_SEARCH;
 

@@ -42,7 +42,7 @@ public class DirectMessageService : IDirectMessageService
         return messages;
     }
 
-    public async Task<List<DirectMessageDto>> GetRecentConversationsAsync(string userId, int limit = 20)
+    public async Task<List<ConversationDto>> GetRecentConversationsAsync(string userId, int limit = 20)
     {
         var latestIds = await _db.DirectMessages
             .Where(m => m.SenderId == userId || m.ReceiverId == userId)
@@ -50,22 +50,53 @@ public class DirectMessageService : IDirectMessageService
             .Select(g => g.Max(m => m.Id))
             .ToListAsync();
 
-        return await _db.DirectMessages.AsNoTracking()
+        var latest = await _db.DirectMessages.AsNoTracking()
             .Where(m => latestIds.Contains(m.Id))
-            .OrderByDescending(m => m.SentAt)
+            .OrderByDescending(m => m.SentAt).ThenByDescending(m => m.Id)
             .Take(Math.Clamp(limit, 1, Paging.MaxPageSize))
-            .Select(m => new DirectMessageDto
-            {
-                Id = m.Id,
-                SenderId = m.SenderId,
-                SenderUserName = m.Sender.UserName!,
-                ReceiverId = m.ReceiverId,
-                Content = m.Content,
-                SentAt = m.SentAt,
-                IsRead = m.IsRead
-            })
+            .Select(m => new { m.Id, m.SenderId, m.ReceiverId, m.Content, m.SentAt })
             .ToListAsync();
+        if (latest.Count == 0) return [];
+
+        var otherIds = latest.Select(m => m.SenderId == userId ? m.ReceiverId : m.SenderId).ToList();
+
+        var users = await _db.Users.AsNoTracking()
+            .Where(u => otherIds.Contains(u.Id))
+            .Select(u => new { u.Id, u.UserName, u.AvatarUrl })
+            .ToDictionaryAsync(u => u.Id);
+
+        var unread = await _db.DirectMessages
+            .Where(m => m.ReceiverId == userId && !m.IsRead && otherIds.Contains(m.SenderId))
+            .GroupBy(m => m.SenderId)
+            .Select(g => new { SenderId = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.SenderId, x => x.Count);
+
+        var friendIds = (await _db.Friendships
+            .Where(f => (f.UserId == userId && otherIds.Contains(f.FriendId)) || (f.FriendId == userId && otherIds.Contains(f.UserId)))
+            .Select(f => f.UserId == userId ? f.FriendId : f.UserId)
+            .ToListAsync()).ToHashSet();
+
+        return latest.Select(m =>
+        {
+            var otherId = m.SenderId == userId ? m.ReceiverId : m.SenderId;
+            users.TryGetValue(otherId, out var other);
+            return new ConversationDto
+            {
+                OtherUserId = otherId,
+                OtherUserName = other?.UserName ?? string.Empty,
+                OtherAvatarUrl = other?.AvatarUrl,
+                LastMessageId = m.Id,
+                LastMessage = m.Content,
+                LastSentAt = m.SentAt,
+                LastFromMe = m.SenderId == userId,
+                UnreadCount = unread.GetValueOrDefault(otherId),
+                IsFriend = friendIds.Contains(otherId)
+            };
+        }).ToList();
     }
+
+    public Task<int> GetUnreadCountAsync(string userId)
+        => _db.DirectMessages.CountAsync(m => m.ReceiverId == userId && !m.IsRead);
 
     public async Task<DirectMessageDto> SendAsync(SendMessageDto dto, string senderId)
     {
@@ -106,4 +137,9 @@ public class DirectMessageService : IDirectMessageService
         => await _db.DirectMessages
             .Where(m => m.Id == messageId && m.ReceiverId == userId && !m.IsRead)
             .ExecuteUpdateAsync(s => s.SetProperty(m => m.IsRead, true).SetProperty(m => m.ReadAt, DateTime.UtcNow)) > 0;
+
+    public async Task<int> MarkConversationReadAsync(string userId, string otherUserId)
+        => await _db.DirectMessages
+            .Where(m => m.ReceiverId == userId && m.SenderId == otherUserId && !m.IsRead)
+            .ExecuteUpdateAsync(s => s.SetProperty(m => m.IsRead, true).SetProperty(m => m.ReadAt, DateTime.UtcNow));
 }

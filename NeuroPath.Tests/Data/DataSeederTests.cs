@@ -13,7 +13,8 @@ public class DataSeederTests
     {
         "Number Sequence Memory", "Logic Puzzle Grid", "Mental Arithmetic Sprint",
         "Memory Match", "Color Word Clash", "Number Hunt", "Grid Recall", "Word Scramble",
-        "Odd One Out", "N-Back Focus", "Go No-Go", "Same or Different", "Which Is Bigger", "Arrow Focus"
+        "Odd One Out", "N-Back Focus", "Go No-Go", "Same or Different", "Which Is Bigger", "Arrow Focus",
+        "Word Link", "Emotion Match"
     };
 
     [Fact]
@@ -40,6 +41,13 @@ public class DataSeederTests
         Assert.All(exercises, e => Assert.Contains(e.ExerciseBrainAreas, l => l.IsPrimary));
         // Every game must be completable: the client plays for at least 25% of the duration.
         Assert.All(exercises, e => Assert.InRange(e.DurationMinutes, 1, 10));
+
+        // Every brain area has at least one game, so no brain-area page says "Games coming soon".
+        var areaNames = await db.BrainAreas.ToDictionaryAsync(a => a.Id, a => a.Name);
+        var trained = exercises.SelectMany(e => e.ExerciseBrainAreas).Select(l => areaNames[l.BrainAreaId]).ToHashSet();
+        Assert.All(areaNames.Values, name => Assert.Contains(name, trained));
+        Assert.Contains(exercises.Single(e => e.Title == "Word Link").ExerciseBrainAreas, l => l.IsPrimary && areaNames[l.BrainAreaId] == "Creativity");
+        Assert.Contains(exercises.Single(e => e.Title == "Emotion Match").ExerciseBrainAreas, l => l.IsPrimary && areaNames[l.BrainAreaId] == "Emotional Intelligence");
 
         // Built-in quizzes: published, each question has exactly one correct answer, correct answers not always first.
         var quizzes = await db.Quizzes.Include(q => q.Questions).ThenInclude(q => q.Answers).ToListAsync();

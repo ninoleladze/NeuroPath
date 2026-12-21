@@ -1,0 +1,191 @@
+<div class="container page" [class.in-thread]="userId()">
+  <div class="page-header" [class.hide-on-phone]="userId()">
+    <div>
+      <h1>Messages</h1>
+      <p>Chat with your friends. Only friends can message each other.</p>
+    </div>
+    <a routerLink="/friends" class="btn btn-sm"><app-icon name="user" [size]="16" /> Friends</a>
+  </div>
+
+  <div class="chat card" [class.has-thread]="userId()">
+    <!-- Inbox -->
+    <aside class="inbox" aria-labelledby="inbox-title">
+      <h2 id="inbox-title" class="pane-title">Conversations</h2>
+
+      @if (conversations.error()) {
+        <div class="pad"><app-api-error [error]="conversations.error()" (retry)="conversations.reload()" /></div>
+      } @else if (conversations.isLoading() && !conversations.hasValue()) {
+        <div class="pad stack">
+          @for (i of [1, 2, 3]; track i) { <div class="skeleton row-skeleton"></div> }
+        </div>
+      } @else if (conversations.hasValue()) {
+        @if (conversations.value().length) {
+          <ul class="threads" role="list">
+            @for (c of conversations.value(); track c.otherUserId) {
+              <li>
+                <a
+                  class="thread-link"
+                  [routerLink]="['/messages', c.otherUserId]"
+                  [class.active]="c.otherUserId === userId()"
+                  [class.unread]="c.unreadCount > 0"
+                  [attr.aria-current]="c.otherUserId === userId() ? 'page' : null"
+                >
+                  <ng-container *ngTemplateOutlet="avatarTpl; context: { $implicit: c.otherAvatarUrl, name: c.otherUserName }" />
+                  <span class="who">
+                    <span class="line">
+                      <strong>{{ c.otherUserName }}</strong>
+                      <span class="time muted">
+                        {{ isToday(when(c.lastSentAt)) ? (when(c.lastSentAt) | date: 'shortTime') : (when(c.lastSentAt) | date: 'MMM d') }}
+                      </span>
+                    </span>
+                    <span class="line">
+                      <span class="preview">@if (c.lastFromMe) { <span class="muted">You: </span> }{{ c.lastMessage }}</span>
+                      @if (c.unreadCount) {
+                        <span class="unread-count" [attr.aria-label]="c.unreadCount + ' unread'">{{ c.unreadCount > 99 ? '99+' : c.unreadCount }}</span>
+                      }
+                    </span>
+                  </span>
+                </a>
+              </li>
+            }
+          </ul>
+        } @else if (!newChats().length) {
+          <div class="empty pad">
+            <app-icon name="mail" [size]="22" />
+            <p>No messages yet.</p>
+            <a routerLink="/friends" class="btn btn-sm btn-primary">Find friends</a>
+          </div>
+        }
+      }
+
+      @if (newChats().length) {
+        <h3 class="pane-subtitle">Start a chat</h3>
+        <ul class="threads" role="list">
+          @for (f of newChats(); track f.friendId) {
+            <li>
+              <a class="thread-link" [routerLink]="['/messages', f.friendId]" [class.active]="f.friendId === userId()">
+                <ng-container *ngTemplateOutlet="avatarTpl; context: { $implicit: f.friendAvatarUrl, name: f.friendUserName }" />
+                <span class="who">
+                  <strong>{{ f.friendUserName }}</strong>
+                  <span class="muted small">Say hello</span>
+                </span>
+              </a>
+            </li>
+          }
+        </ul>
+      }
+    </aside>
+
+    <!-- Thread -->
+    <section class="thread" [attr.aria-label]="partner() ? 'Conversation with ' + partner()!.userName : 'Conversation'">
+      @if (!userId()) {
+        <div class="placeholder">
+          <app-icon name="mail" [size]="28" />
+          <p>Choose a conversation, or start one with a friend.</p>
+        </div>
+      } @else {
+        <header class="thread-head">
+          <a routerLink="/messages" class="btn btn-ghost btn-sm back" aria-label="Back to conversations">
+            <app-icon name="back" [size]="18" />
+          </a>
+          @if (partner(); as p) {
+            <ng-container *ngTemplateOutlet="avatarTpl; context: { $implicit: p.avatarUrl, name: p.userName }" />
+            <strong class="partner-name">{{ p.userName }}</strong>
+          } @else if (!unknownPartner()) {
+            <span class="skeleton name-skeleton"></span>
+          }
+        </header>
+
+        @if (unknownPartner()) {
+          <div class="placeholder">
+            <app-icon name="user" [size]="28" />
+            <p>You can only message your friends.</p>
+            <a routerLink="/friends" class="btn btn-sm btn-primary">Go to Friends</a>
+          </div>
+        } @else {
+          <div class="scroller" #scroller>
+            @if (threadError()) {
+              <app-api-error [error]="threadError()" (retry)="retryThread()" />
+            } @else if (threadLoading() && !messages().length) {
+              <div class="stack">
+                <div class="skeleton bubble-skeleton"></div>
+                <div class="skeleton bubble-skeleton mine"></div>
+                <div class="skeleton bubble-skeleton"></div>
+              </div>
+            } @else {
+              @if (hasOlder()) {
+                <div class="older">
+                  <button type="button" class="btn btn-sm btn-ghost" [disabled]="loadingOlder()" (click)="loadOlder()">
+                    {{ loadingOlder() ? 'Loading…' : 'Show older messages' }}
+                  </button>
+                </div>
+              }
+              @if (!messages().length) {
+                <div class="placeholder">
+                  <p>@if (partner()?.canMessage === false) { No messages. } @else { No messages yet. Say hello to {{ partner()?.userName }}! }</p>
+                </div>
+              }
+              <div role="log" aria-live="polite" aria-relevant="additions">
+                @for (g of groups(); track g.key) {
+                  <div class="day" role="separator">
+                    <span>{{ dayLabel(g.day) ?? (g.day | date: 'EEEE, MMM d') }}</span>
+                  </div>
+                  @for (m of g.items; track m.id) {
+                    <div class="msg" [class.mine]="m.senderId === me()">
+                      <p class="bubble">
+                        <span class="sr-only">{{ m.senderId === me() ? 'You' : m.senderUserName }}: </span>{{ m.content }}
+                      </p>
+                      <span class="meta muted">
+                        {{ when(m.sentAt) | date: 'shortTime' }}
+                        @if (m.senderId === me() && m.isRead) { · Seen }
+                      </span>
+                    </div>
+                  }
+                }
+              </div>
+            }
+          </div>
+
+          @if (partner()?.canMessage === false) {
+            <p class="composer-note muted small">You are no longer friends with {{ partner()!.userName }}, so you can't reply.</p>
+          } @else {
+            <form class="composer" (submit)="$event.preventDefault(); send()">
+              @if (sendError(); as e) {
+                <div class="alert alert-error small" role="alert">{{ e }}</div>
+              }
+              <div class="composer-row">
+                <label for="message-input" class="sr-only">Message</label>
+                <textarea
+                  #composer
+                  id="message-input"
+                  class="input"
+                  rows="1"
+                  placeholder="Write a message…"
+                  [attr.maxlength]="maxLength"
+                  [value]="draft()"
+                  [disabled]="!partner()"
+                  (input)="draft.set($any($event.target).value)"
+                  (keydown)="onKeydown($event)"
+                ></textarea>
+                <button type="submit" class="btn btn-primary send" [disabled]="!canSend() || !partner()" aria-label="Send message">
+                  <app-icon name="arrow" [size]="18" />
+                </button>
+              </div>
+              @if (remaining() < 200) {
+                <span class="counter small" [class.over]="remaining() < 0">{{ remaining() }} characters left</span>
+              }
+            </form>
+          }
+        }
+      }
+    </section>
+  </div>
+</div>
+
+<ng-template #avatarTpl let-url let-name="name">
+  @if (avatar(url); as src) {
+    <img class="pic" [src]="src" alt="" width="40" height="40" loading="lazy" />
+  } @else {
+    <span class="pic initial" aria-hidden="true">{{ initial(name) }}</span>
+  }
+</ng-template>

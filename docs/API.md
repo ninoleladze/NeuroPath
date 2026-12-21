@@ -329,8 +329,12 @@ Boards take `?period=weekly|monthly|alltime`. When the caller is signed in, game
 |---|---|---|
 | GET | `/api/messages/conversations` | Signed in |
 | GET | `/api/messages/conversations/{otherUserId}` | Signed in |
+| GET | `/api/messages/unread-count` | Signed in |
 | POST | `/api/messages` | Signed in |
 | POST | `/api/messages/{id}/read` | Signed in |
+| POST | `/api/messages/conversations/{otherUserId}/read` | Signed in |
+
+`GET /api/messages/conversations` returns one row per person you have messaged: their name and avatar, the latest message, whether you wrote it, how many of their messages you haven't read, and whether you are still friends (only friends can be messaged). `POST …/conversations/{otherUserId}/read` marks all of that person's messages to you as read and returns how many changed.
 
 ## `/api/teams`
 

@@ -14,7 +14,9 @@ export type GameKey =
   | 'go-no-go'
   | 'same-different'
   | 'bigger-number'
-  | 'arrow-focus';
+  | 'arrow-focus'
+  | 'word-link'
+  | 'emotion-match';
 
 export interface GameInfo {
   key: GameKey;
@@ -90,6 +92,14 @@ const GAMES_BY_TITLE: Record<string, GameInfo> = {
   'Arrow Focus': {
     key: 'arrow-focus', name: 'Arrow Focus', icon: 'arrow',
     howTo: ['A row of arrows appears.', 'Answer the direction of the MIDDLE arrow only (← / →).', 'The arrows around it try to fool you.'],
+  },
+  'Word Link': {
+    key: 'word-link', name: 'Word Link', icon: 'bulb',
+    howTo: ['Three words appear, e.g. cottage · swiss · cake.', 'Pick the one word that goes with all three (cheese).', 'Tap an answer or press 1–4. Harder links unlock as you go.'],
+  },
+  'Emotion Match': {
+    key: 'emotion-match', name: 'Emotion Match', icon: 'smile',
+    howTo: ['Read a short everyday situation.', 'Pick the feeling that fits it best (or press 1–4).', 'Later rounds ask how other people feel from small clues.'],
   },
 };
 

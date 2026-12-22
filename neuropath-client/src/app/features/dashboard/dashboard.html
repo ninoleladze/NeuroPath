@@ -24,6 +24,28 @@
     </a>
   }
 
+  @if (weekly(); as w) {
+    <a routerLink="/challenges" class="card challenge-cta" [class.done]="w.mine?.status === 'Completed'">
+      <span class="flag" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>
+      </span>
+      <span class="txt">
+        <strong>Weekly challenge · {{ w.challenge.title }}</strong>
+        @if (w.mine; as m) {
+          @if (m.status === 'Completed') {
+            <span class="small muted">Done! +{{ w.challenge.bonusPoints | number }} bonus points added.</span>
+          } @else {
+            <span class="small muted">{{ m.completedExercises }}/{{ w.challenge.targetExerciseCount }} games · {{ m.earnedPoints | number }}/{{ w.challenge.targetPoints | number }} points · {{ w.daysLeft }} {{ w.daysLeft === 1 ? 'day' : 'days' }} left</span>
+            <span class="progress"><span [style.width.%]="w.challenge.targetPoints ? (m.earnedPoints / w.challenge.targetPoints) * 100 : 0"></span></span>
+          }
+        } @else {
+          <span class="small muted">Join for +{{ w.challenge.bonusPoints | number }} bonus points · {{ w.challenge.participantCount | number }} {{ w.challenge.participantCount === 1 ? 'player' : 'players' }} so far</span>
+        }
+      </span>
+      <span class="btn btn-sm" [class.btn-primary]="!w.mine">{{ w.mine ? 'View' : 'Join' }}</span>
+    </a>
+  }
+
   <!-- Stats -->
   @if (summary.error()) {
     <app-api-error [error]="summary.error()" (retry)="summary.reload()" />

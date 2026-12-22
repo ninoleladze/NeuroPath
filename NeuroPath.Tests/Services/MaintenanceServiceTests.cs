@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using NeuroPath.Core.Common;
 using NeuroPath.Core.Enums;
 using NeuroPath.Core.Models.Domain.Challenges;
 using NeuroPath.Core.Models.Domain.Identity;
@@ -95,5 +96,66 @@ public class MaintenanceServiceTests : IDisposable
         Assert.Equal(ChallengeStatus.Failed, (await check.UserChallenges.SingleAsync(c => c.UserId == "joined" && c.WeeklyChallengeId == finished.Id)).Status);
         Assert.Equal(ChallengeStatus.Completed, (await check.UserChallenges.SingleAsync(c => c.UserId == "winner")).Status);
         Assert.Equal(ChallengeStatus.Joined, (await check.UserChallenges.SingleAsync(c => c.WeeklyChallengeId == running.Id)).Status);
+    }
+
+    [Fact]
+    public async Task EnsureWeeklyChallenge_CreatesOneMondayToSundayChallenge_OnlyOnce()
+    {
+        var wednesday = new DateTime(2026, 12, 23, 15, 30, 0, DateTimeKind.Utc);
+
+        var created = await CreateService().EnsureWeeklyChallengeAsync(wednesday);
+        var again = await CreateService().EnsureWeeklyChallengeAsync(wednesday.AddDays(2));
+
+        await using var check = _database.NewContext();
+        var challenge = await check.WeeklyChallenges.SingleAsync();
+        Assert.Equal(1, created);
+        Assert.Equal(0, again);
+        Assert.Equal(new DateTime(2026, 12, 21, 0, 0, 0, DateTimeKind.Utc), challenge.StartDate);
+        Assert.Equal(new DateTime(2026, 12, 27, 23, 59, 59, DateTimeKind.Utc), challenge.EndDate);
+        Assert.True(challenge.IsActive);
+        Assert.False(challenge.IsTeamChallenge);
+        Assert.True(challenge.TargetExerciseCount > 0 && challenge.TargetPoints > 0 && challenge.BonusPoints > 0);
+        Assert.Contains(WeeklyChallengeTemplates.All, t => t.Title == challenge.Title);
+    }
+
+    [Fact]
+    public async Task EnsureWeeklyChallenge_NextWeek_GetsItsOwnChallengeWithADifferentTemplate()
+    {
+        var monday = new DateTime(2026, 12, 21, 0, 0, 0, DateTimeKind.Utc);
+
+        await CreateService().EnsureWeeklyChallengeAsync(monday);
+        var created = await CreateService().EnsureWeeklyChallengeAsync(monday.AddDays(7));
+
+        await using var check = _database.NewContext();
+        var titles = await check.WeeklyChallenges.OrderBy(c => c.StartDate).Select(c => c.Title).ToListAsync();
+        Assert.Equal(1, created);
+        Assert.Equal(2, titles.Count);
+        Assert.NotEqual(titles[0], titles[1]);
+    }
+
+    [Fact]
+    public async Task EnsureWeeklyChallenge_KeepsAdminChallenge_ButIgnoresTeamChallenges()
+    {
+        var now = new DateTime(2026, 12, 23, 9, 0, 0, DateTimeKind.Utc);
+        _database.Context.WeeklyChallenges.Add(new WeeklyChallenge
+        {
+            Title = "Team sprint", Description = "Teams", StartDate = now.AddDays(-1), EndDate = now.AddDays(3),
+            TargetExerciseCount = 0, TargetPoints = 1000, IsTeamChallenge = true
+        });
+        await _database.Context.SaveChangesAsync();
+
+        Assert.Equal(1, await CreateService().EnsureWeeklyChallengeAsync(now));
+
+        var nextWeek = now.AddDays(7);
+        _database.Context.WeeklyChallenges.Add(new WeeklyChallenge
+        {
+            Title = "Admin special", Description = "Made by hand", StartDate = nextWeek.AddDays(-1), EndDate = nextWeek.AddDays(1),
+            TargetExerciseCount = 3, TargetPoints = 100, IsActive = false
+        });
+        await _database.Context.SaveChangesAsync();
+
+        Assert.Equal(0, await CreateService().EnsureWeeklyChallengeAsync(nextWeek));
+        await using var check = _database.NewContext();
+        Assert.Equal(3, await check.WeeklyChallenges.CountAsync());
     }
 }

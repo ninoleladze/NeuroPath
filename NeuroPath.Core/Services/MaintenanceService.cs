@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using NeuroPath.Core.Common;
 using NeuroPath.Core.Enums;
 using NeuroPath.Core.Interfaces;
 using NeuroPath.Core.Settings;
@@ -43,6 +44,22 @@ public class MaintenanceService : IMaintenanceService
 
         await transaction.CommitAsync(cancellationToken);
         return closed + failedUsers + failedTeams;
+    }
+
+    public async Task<int> EnsureWeeklyChallengeAsync(DateTime? utcNow = null, CancellationToken cancellationToken = default)
+    {
+        var now = utcNow ?? DateTime.UtcNow;
+        var weekStart = WeeklyChallengeTemplates.WeekStart(now);
+        var weekEnd = weekStart.AddDays(7);
+
+        // Any individual challenge in this week (admin-made, deactivated or auto-created) counts, so admins stay in charge.
+        var exists = await _db.WeeklyChallenges
+            .AnyAsync(c => !c.IsTeamChallenge && c.StartDate < weekEnd && c.EndDate >= weekStart, cancellationToken);
+        if (exists) return 0;
+
+        _db.WeeklyChallenges.Add(WeeklyChallengeTemplates.Create(now));
+        await _db.SaveChangesAsync(cancellationToken);
+        return 1;
     }
 
     public async Task RefreshLeaderboardsAsync(CancellationToken cancellationToken = default)

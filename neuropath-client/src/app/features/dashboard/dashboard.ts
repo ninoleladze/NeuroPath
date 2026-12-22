@@ -11,11 +11,14 @@ import {
   CourseProgress,
   DailySession,
   DailyTip,
+  MyChallenge,
   ProgressSummary,
   Streak,
   User,
   UserAchievement,
+  WeeklyChallenge,
 } from '../../core/models';
+import { parseUtc } from '../../core/time';
 import { ApiError } from '../../shared/api-error';
 
 @Component({
@@ -36,6 +39,20 @@ export class Dashboard {
   protected readonly areas = httpResource<BrainAreaProgress[]>(() => this.api.url('/api/progress/brain-areas'));
   protected readonly courses = httpResource<CourseProgress[]>(() => this.api.url('/api/courses/progress'));
   protected readonly achievements = httpResource<UserAchievement[]>(() => this.api.url('/api/achievements/mine'));
+  protected readonly challenges = httpResource<WeeklyChallenge[]>(() => this.api.url('/api/challenges'));
+  protected readonly myChallenges = httpResource<MyChallenge[]>(() => this.api.url('/api/challenges/mine'));
+
+  /** The running individual challenge, with the player's progress if they joined it. */
+  protected readonly weekly = computed(() => {
+    if (!this.challenges.hasValue()) return null;
+    const now = Date.now();
+    const c = this.challenges.value().find((x) => !x.isTeamChallenge && parseUtc(x.startDate) <= now && parseUtc(x.endDate) >= now);
+    if (!c) return null;
+    const mine = this.myChallenges.hasValue() ? this.myChallenges.value().find((m) => m.challenge.id === c.id) : undefined;
+    const daysLeft = Math.max(0, Math.ceil((parseUtc(c.endDate) - now) / 86_400_000));
+    return { challenge: c, mine, daysLeft };
+  });
+
   protected readonly sessions = httpResource<DailySession[]>(() => this.api.url('/api/sessions', { page: 1, pageSize: 5 }));
 
   protected readonly openSession = computed(() =>

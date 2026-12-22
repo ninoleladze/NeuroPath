@@ -608,3 +608,42 @@ export interface Conversation {
   unreadCount: number;
   isFriend: boolean;
 }
+
+// ---- Weekly challenges ----
+export type ChallengeStatus = 'Joined' | 'InProgress' | 'Completed' | 'Failed';
+
+export interface WeeklyChallenge {
+  id: number;
+  title: string;
+  description: string;
+  startDate: string;
+  endDate: string;
+  targetExerciseCount: number;
+  targetPoints: number;
+  targetAccuracy: number | null;
+  bonusPoints: number;
+  maxParticipants: number | null;
+  isActive: boolean;
+  isTeamChallenge: boolean;
+  imageUrl: string | null;
+  participantCount: number;
+}
+
+export interface MyChallenge {
+  challenge: WeeklyChallenge;
+  joinedAt: string;
+  completedExercises: number;
+  earnedPoints: number;
+  currentAccuracy: number;
+  status: ChallengeStatus;
+  completedAt: string | null;
+}
+
+export interface ChallengeLeaderboardEntry {
+  rank: number;
+  userId: string;
+  userName: string;
+  earnedPoints: number;
+  completedExercises: number;
+  status: ChallengeStatus;
+}

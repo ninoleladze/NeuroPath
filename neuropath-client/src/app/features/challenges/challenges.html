@@ -1,0 +1,174 @@
+<div class="container page">
+  <div class="page-header">
+    <div>
+      <h1>Weekly challenges</h1>
+      <p>Hit this week's targets for bonus points. Every game you finish, and every quiz point, counts.</p>
+    </div>
+    <div class="row">
+      <a routerLink="/leaderboard" class="btn">Leaderboard</a>
+      <a routerLink="/games" class="btn btn-primary">Play a game</a>
+    </div>
+  </div>
+
+  @if (open.error()) {
+    <app-api-error [error]="open.error()" (retry)="open.reload()" />
+  }
+
+  @if (open.isLoading() && !open.hasValue()) {
+    <div class="skeleton" style="min-height: 260px"></div>
+  } @else if (open.hasValue()) {
+    @let list = open.value();
+
+    @if (!list.length) {
+      <div class="empty">
+        <app-icon name="target" [size]="28" />
+        <p><strong>No challenge is running right now.</strong></p>
+        <p class="muted small">A new one starts every Monday. Until then, keep your streak going.</p>
+        <a routerLink="/games" class="btn btn-sm">Play a game</a>
+      </div>
+    } @else {
+      <ul class="challenges" role="list">
+        @for (c of list; track c.id) {
+          @let p = progress(c);
+          <li class="card challenge" [class.selected]="isSelected(c) && list.length > 1" [class.done]="p?.status === 'Completed'">
+            <div class="top">
+              <span class="medal" aria-hidden="true"><app-icon [name]="p?.status === 'Completed' ? 'trophy' : 'target'" [size]="22" /></span>
+              <div class="title">
+                <h2>{{ c.title }}</h2>
+                <div class="row tight wrap">
+                  @if (c.isTeamChallenge) { <span class="badge">Team</span> }
+                  @if (p) {
+                    <span class="badge" [class.badge-success]="p.status === 'Completed'" [class.badge-primary]="p.status !== 'Completed'">{{ statusLabel(p.status) }}</span>
+                  }
+                  <span class="badge badge-warning">+{{ c.bonusPoints | number }} bonus</span>
+                </div>
+              </div>
+            </div>
+
+            <p class="desc">{{ c.description }}</p>
+
+            <div class="meta">
+              <span><app-icon name="clock" [size]="15" /> {{ timeLeft(c) }}</span>
+              <span><app-icon name="user" [size]="15" /> {{ c.participantCount | number }} {{ c.isTeamChallenge ? (c.participantCount === 1 ? 'team' : 'teams') : (c.participantCount === 1 ? 'player' : 'players') }}@if (c.maxParticipants !== null) { / {{ c.maxParticipants }} }</span>
+              <span class="dates small muted">{{ c.startDate | date: 'EEE d MMM' : 'UTC' }} – {{ c.endDate | date: 'EEE d MMM' : 'UTC' }}</span>
+            </div>
+            <div class="week" role="progressbar" aria-label="Time passed in this challenge" aria-valuemin="0" aria-valuemax="100" [attr.aria-valuenow]="elapsed(c) | number: '1.0-0'">
+              <span [style.width.%]="elapsed(c)"></span>
+            </div>
+
+            <ul class="targets" role="list" [attr.aria-label]="p ? 'Your progress' : 'Targets'">
+              @for (t of targets(c, p); track t.label) {
+                <li [class.met]="p && t.met">
+                  <div class="row tight">
+                    <span class="small">{{ t.label }}</span>
+                    <span class="spacer"></span>
+                    @if (p) {
+                      <span class="mono small">{{ t.current | number }}{{ t.unit === '%' ? '%' : '' }} / {{ t.required | number }}{{ t.unit === '%' ? '%' : '' }}</span>
+                      @if (t.met) { <app-icon name="check" [size]="15" /> }
+                    } @else {
+                      <span class="mono small">{{ t.unit === '%' ? t.required + '%+' : (t.required | number) + ' ' + t.unit }}</span>
+                    }
+                  </div>
+                  @if (p) {
+                    <div class="progress" role="progressbar" [attr.aria-label]="t.label + ': ' + t.current + ' of ' + t.required" aria-valuemin="0" [attr.aria-valuemax]="t.required" [attr.aria-valuenow]="t.current">
+                      <span [style.width.%]="share(t)"></span>
+                    </div>
+                  }
+                </li>
+              }
+            </ul>
+
+            <div class="actions">
+              @if (c.isTeamChallenge) {
+                <span class="muted small">Teams are entered by their leader or co-leader.</span>
+              } @else if (!auth.isLoggedIn()) {
+                <a class="btn btn-primary btn-sm" routerLink="/login" [queryParams]="{ returnUrl: '/challenges' }">Log in to join</a>
+              } @else if (mine.isLoading() && !mine.hasValue()) {
+                <span class="skeleton btn-skeleton"></span>
+              } @else if (!p) {
+                @if (isFull(c)) {
+                  <span class="muted small">This challenge is full.</span>
+                } @else {
+                  <button type="button" class="btn btn-primary btn-sm" [disabled]="joining() !== null" (click)="join(c)">
+                    {{ joining() === c.id ? 'Joining…' : 'Join challenge' }}
+                  </button>
+                  <span class="muted small">{{ hasStarted(c) ? 'Only games you finish after joining count.' : 'Progress starts counting when it begins.' }}</span>
+                }
+              } @else if (p.status === 'Completed') {
+                <span class="done-note"><app-icon name="check" [size]="16" /> Done{{ p.completedAt ? ' on ' + (p.completedAt | date: 'EEE d MMM') : '' }} — +{{ c.bonusPoints | number }} points added.</span>
+              } @else {
+                <a routerLink="/games" class="btn btn-primary btn-sm">Keep going <app-icon name="arrow" [size]="14" /></a>
+              }
+              @if (!c.isTeamChallenge && list.length > 1 && !isSelected(c)) {
+                <button type="button" class="btn btn-sm btn-ghost" (click)="pick(c)">Show leaderboard</button>
+              }
+            </div>
+            @if (joinError(); as e) {
+              @if (e.id === c.id) { <div class="alert alert-error" role="alert">{{ e.message }}</div> }
+            }
+          </li>
+        }
+      </ul>
+
+      @if (selected(); as s) {
+        <section class="card board" aria-labelledby="board-title">
+          <div class="row board-head">
+            <h2 id="board-title">Leaderboard <span class="muted">· {{ s.title }}</span></h2>
+            <span class="spacer"></span>
+            <span class="muted small">Top 50 by points</span>
+          </div>
+
+          @if (board.error()) {
+            <app-api-error [error]="board.error()" (retry)="board.reload()" />
+          } @else if (board.isLoading() && !board.hasValue()) {
+            @for (i of [1, 2, 3]; track i) { <div class="skeleton row-skeleton"></div> }
+          } @else if (board.hasValue()) {
+            @if (board.value().length) {
+              <ol class="rows" role="list">
+                @for (r of board.value(); track r.userId) {
+                  <li [class.me]="isMe(r)" [class.podium]="r.rank <= 3">
+                    <span class="rank mono">{{ r.rank }}</span>
+                    <span class="name">{{ r.userName }}@if (isMe(r)) { <span class="you">you</span> }</span>
+                    <span class="games small muted">{{ r.completedExercises }} {{ r.completedExercises === 1 ? 'game' : 'games' }}</span>
+                    <span class="pts mono">{{ r.earnedPoints | number }}</span>
+                    <span class="state" [attr.aria-label]="statusLabel(r.status)" [attr.title]="statusLabel(r.status)">
+                      @if (r.status === 'Completed') { <app-icon name="check" [size]="16" /> }
+                    </span>
+                  </li>
+                }
+              </ol>
+            } @else {
+              <p class="empty-board muted">Nobody has joined yet. Be the first!</p>
+            }
+          }
+        </section>
+      }
+    }
+  }
+
+  @if (auth.isLoggedIn() && history().length) {
+    <section class="history" aria-labelledby="history-title">
+      <div class="row">
+        <h2 id="history-title">Your past challenges</h2>
+        <span class="spacer"></span>
+        <span class="muted small">{{ completedCount() }} completed</span>
+      </div>
+      <ul role="list">
+        @for (h of history(); track h.challenge.id) {
+          <li class="card past">
+            <div class="past-main">
+              <strong>{{ h.challenge.title }}</strong>
+              <span class="small muted">{{ h.challenge.startDate | date: 'd MMM' : 'UTC' }} – {{ h.challenge.endDate | date: 'd MMM y' : 'UTC' }}</span>
+            </div>
+            <span class="small mono">{{ h.completedExercises }} games · {{ h.earnedPoints | number }} pts</span>
+            <span class="badge" [class.badge-success]="h.status === 'Completed'" [class.badge-danger]="h.status === 'Failed'">{{ statusLabel(h.status) }}</span>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+
+  @if (mine.error()) {
+    <app-api-error [error]="mine.error()" (retry)="mine.reload()" />
+  }
+</div>

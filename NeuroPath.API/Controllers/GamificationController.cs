@@ -157,6 +157,10 @@ public class ChallengesController : ApiControllerBase
     [AllowAnonymous]
     public async Task<ActionResult<List<WeeklyChallengeDto>>> GetAll() => Ok(await _challenges.GetAllAsync());
 
+    [HttpGet("mine")]
+    [Authorize]
+    public async Task<ActionResult<List<MyChallengeDto>>> GetMine() => Ok(await _challenges.GetMineAsync(CurrentUserId));
+
     [HttpGet("{id:int}")]
     [AllowAnonymous]
     public async Task<ActionResult<WeeklyChallengeDto>> GetById(int id) => OkOrNotFound(await _challenges.GetByIdAsync(id));

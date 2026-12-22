@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
 using NeuroPath.Core.Enums;
 using NeuroPath.Core.Exceptions;
@@ -13,49 +14,68 @@ public class WeeklyChallengeService : IWeeklyChallengeService
 
     public WeeklyChallengeService(INeuroPathDbContext db) => _db = db;
 
+    /// <summary>One projection for every place that returns a challenge, so the fields never drift apart.</summary>
+    private static readonly Expression<Func<WeeklyChallenge, WeeklyChallengeDto>> ToDto = c => new WeeklyChallengeDto
+    {
+        Id = c.Id,
+        Title = c.Title,
+        Description = c.Description,
+        StartDate = c.StartDate,
+        EndDate = c.EndDate,
+        TargetExerciseCount = c.TargetExerciseCount,
+        TargetPoints = c.TargetPoints,
+        TargetAccuracy = c.TargetAccuracy,
+        BonusPoints = c.BonusPoints,
+        MaxParticipants = c.MaxParticipants,
+        IsActive = c.IsActive,
+        IsTeamChallenge = c.IsTeamChallenge,
+        ImageUrl = c.ImageUrl,
+        ParticipantCount = c.IsTeamChallenge ? c.TeamChallengeEntries.Count : c.UserChallenges.Count
+    };
+
     public async Task<List<WeeklyChallengeDto>> GetAllAsync()
     {
         var now = DateTime.UtcNow;
         return await _db.WeeklyChallenges.AsNoTracking()
             .Where(c => c.IsActive && c.EndDate >= now)
             .OrderBy(c => c.StartDate)
-            .Select(c => new WeeklyChallengeDto
-            {
-                Id = c.Id,
-                Title = c.Title,
-                Description = c.Description,
-                StartDate = c.StartDate,
-                EndDate = c.EndDate,
-                TargetExerciseCount = c.TargetExerciseCount,
-                TargetPoints = c.TargetPoints,
-                BonusPoints = c.BonusPoints,
-                IsActive = c.IsActive,
-                IsTeamChallenge = c.IsTeamChallenge,
-                ImageUrl = c.ImageUrl,
-                ParticipantCount = c.IsTeamChallenge ? c.TeamChallengeEntries.Count : c.UserChallenges.Count
-            })
+            .Select(ToDto)
             .ToListAsync();
     }
 
     public async Task<WeeklyChallengeDto?> GetByIdAsync(int id)
         => await _db.WeeklyChallenges.AsNoTracking()
             .Where(c => c.Id == id)
-            .Select(c => new WeeklyChallengeDto
-            {
-                Id = c.Id,
-                Title = c.Title,
-                Description = c.Description,
-                StartDate = c.StartDate,
-                EndDate = c.EndDate,
-                TargetExerciseCount = c.TargetExerciseCount,
-                TargetPoints = c.TargetPoints,
-                BonusPoints = c.BonusPoints,
-                IsActive = c.IsActive,
-                IsTeamChallenge = c.IsTeamChallenge,
-                ImageUrl = c.ImageUrl,
-                ParticipantCount = c.IsTeamChallenge ? c.TeamChallengeEntries.Count : c.UserChallenges.Count
-            })
+            .Select(ToDto)
             .FirstOrDefaultAsync();
+
+    public async Task<List<MyChallengeDto>> GetMineAsync(string userId, int take = 12)
+    {
+        var rows = await _db.UserChallenges.AsNoTracking()
+            .Where(uc => uc.UserId == userId)
+            .OrderByDescending(uc => uc.WeeklyChallenge.EndDate)
+            .Take(Math.Clamp(take, 1, 50))
+            .Select(uc => new { uc.WeeklyChallengeId, uc.JoinedAt, uc.CompletedExercises, uc.EarnedPoints, uc.CurrentAccuracy, uc.Status, uc.CompletedAt })
+            .ToListAsync();
+        if (rows.Count == 0) return new List<MyChallengeDto>();
+
+        var ids = rows.Select(r => r.WeeklyChallengeId).ToList();
+        var challenges = await _db.WeeklyChallenges.AsNoTracking()
+            .Where(c => ids.Contains(c.Id))
+            .Select(ToDto)
+            .ToDictionaryAsync(c => c.Id);
+
+        return rows.Where(r => challenges.ContainsKey(r.WeeklyChallengeId)).Select(r => new MyChallengeDto
+        {
+            Challenge = challenges[r.WeeklyChallengeId],
+            JoinedAt = r.JoinedAt,
+            CompletedExercises = r.CompletedExercises,
+            EarnedPoints = r.EarnedPoints,
+            CurrentAccuracy = Math.Round(r.CurrentAccuracy, 1),
+            Status = r.Status.ToString(),
+            CompletedAt = r.CompletedAt
+        }).ToList();
+    }
 
     public async Task<WeeklyChallengeDto> CreateAsync(CreateWeeklyChallengeDto dto)
     {
@@ -124,7 +144,9 @@ public class WeeklyChallengeService : IWeeklyChallengeService
     public async Task<List<ChallengeLeaderboardEntryDto>> GetLeaderboardAsync(int challengeId)
     {
         var rows = await _db.UserChallenges.AsNoTracking()
-            .Where(uc => uc.WeeklyChallengeId == challengeId)
+            .Where(uc => uc.WeeklyChallengeId == challengeId
+                && uc.User.IsActive && !uc.User.IsBlocked
+                && (uc.User.UserSettings == null || uc.User.UserSettings.ShowOnLeaderboard))
             .OrderByDescending(uc => uc.EarnedPoints).ThenBy(uc => uc.CompletedAt ?? DateTime.MaxValue)
             .Take(50)
             .Select(uc => new { uc.UserId, UserName = uc.User.UserName, uc.EarnedPoints, uc.CompletedExercises, uc.Status })

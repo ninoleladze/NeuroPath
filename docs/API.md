@@ -244,6 +244,7 @@ Boards take `?period=weekly|monthly|alltime`. When the caller is signed in, game
 | Method | Route | Access |
 |---|---|---|
 | GET | `/api/challenges` | Anyone |
+| GET | `/api/challenges/mine` | Signed in |
 | GET | `/api/challenges/{id}` | Anyone |
 | GET | `/api/challenges/{id}/leaderboard` | Anyone |
 | POST | `/api/challenges` | Admin |
@@ -251,6 +252,8 @@ Boards take `?period=weekly|monthly|alltime`. When the caller is signed in, game
 | PUT | `/api/challenges/{id}/active` | Admin |
 | POST | `/api/challenges/{id}/join` | Signed in |
 | POST | `/api/challenges/{id}/teams/{teamId}/join` | Signed in |
+
+An individual challenge is created automatically for every week (Monday 00:00 – Sunday 23:59:59 UTC) by the maintenance job when no individual challenge overlaps that week, so admin-made challenges take its place. The leaderboard hides players who turned off *Show on leaderboard*.
 
 ## `/api/courses`
 

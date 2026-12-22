@@ -6,6 +6,8 @@ public interface IWeeklyChallengeService
 {
     Task<List<WeeklyChallengeDto>> GetAllAsync();
     Task<WeeklyChallengeDto?> GetByIdAsync(int id);
+    /// <summary>Challenges the user joined, newest first, with their progress.</summary>
+    Task<List<MyChallengeDto>> GetMineAsync(string userId, int take = 12);
     Task<WeeklyChallengeDto> CreateAsync(CreateWeeklyChallengeDto dto);
     Task<WeeklyChallengeDto?> UpdateAsync(int id, CreateWeeklyChallengeDto dto);
     Task<bool> SetActiveAsync(int id, bool isActive);

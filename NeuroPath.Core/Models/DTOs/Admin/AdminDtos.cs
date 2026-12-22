@@ -135,11 +135,25 @@ public class WeeklyChallengeDto
     public DateTime EndDate { get; set; }
     public int TargetExerciseCount { get; set; }
     public int TargetPoints { get; set; }
+    public decimal? TargetAccuracy { get; set; }
     public int BonusPoints { get; set; }
+    public int? MaxParticipants { get; set; }
     public bool IsActive { get; set; }
     public bool IsTeamChallenge { get; set; }
     public string? ImageUrl { get; set; }
     public int ParticipantCount { get; set; }
+}
+
+/// <summary>A challenge the current user joined, with how far they got.</summary>
+public class MyChallengeDto
+{
+    public WeeklyChallengeDto Challenge { get; set; } = new();
+    public DateTime JoinedAt { get; set; }
+    public int CompletedExercises { get; set; }
+    public int EarnedPoints { get; set; }
+    public decimal CurrentAccuracy { get; set; }
+    public string Status { get; set; } = string.Empty;
+    public DateTime? CompletedAt { get; set; }
 }
 
 public class CreateWeeklyChallengeDto

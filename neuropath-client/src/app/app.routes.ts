@@ -29,6 +29,7 @@ export const routes: Routes = [
       { path: 'quizzes', title: 'Quizzes · NeuroPath', loadComponent: () => import('./features/quizzes/quiz-list').then((m) => m.QuizList) },
       { path: 'help', title: 'Help & support · NeuroPath', loadComponent: () => import('./features/help/help').then((m) => m.Help) },
       { path: 'privacy', title: 'Privacy policy · NeuroPath', loadComponent: () => import('./features/legal/privacy').then((m) => m.Privacy) },
+      { path: 'challenges', title: 'Weekly challenges · NeuroPath', loadComponent: () => import('./features/challenges/challenges').then((m) => m.Challenges) },
       { path: 'leaderboard', title: 'Leaderboard · NeuroPath', loadComponent: () => import('./features/leaderboard/leaderboard').then((m) => m.Leaderboard) },
 
       // Signed-in area

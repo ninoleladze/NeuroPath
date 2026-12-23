@@ -13,6 +13,7 @@ import {
   CreateFeedback,
   CreateSupportTicket,
   FaqCategory,
+  Feedback,
   SupportTicket,
   TicketPriority,
   TicketStatus,
@@ -98,7 +99,11 @@ export class Help {
   }
 
   // ---------- Contact support ----------
-  protected readonly tab = signal<'support' | 'feedback'>('support');
+  /** Optional `?tab=feedback` from the URL, so a feedback-reply notification opens the right tab. */
+  readonly initialTab = input<string | undefined>(undefined, { alias: 'tab' });
+  protected readonly tab = linkedSignal<'support' | 'feedback'>(() =>
+    this.initialTab() === 'feedback' ? 'feedback' : 'support',
+  );
 
   protected readonly tickets = httpResource<SupportTicket[]>(() =>
     this.auth.isLoggedIn() ? this.api.url('/api/support-tickets/mine') : undefined,
@@ -162,6 +167,12 @@ export class Help {
     ]),
   });
 
+  protected readonly myFeedback = httpResource<Feedback[]>(() =>
+    this.auth.isLoggedIn() ? this.api.url('/api/feedback/mine') : undefined,
+  );
+  protected readonly feedbackList = computed(() => (this.myFeedback.hasValue() ? this.myFeedback.value() : []));
+  protected readonly answeredFeedback = computed(() => this.feedbackList().filter((f) => !!f.adminResponse).length);
+
   protected readonly feedbackSending = signal(false);
   protected readonly feedbackSent = signal(false);
   protected readonly feedbackError = signal<string | null>(null);
@@ -184,6 +195,7 @@ export class Help {
       } satisfies CreateFeedback);
       this.feedbackForm.reset({ rating: null, category: 'General', message: '' });
       this.feedbackSent.set(true);
+      this.myFeedback.reload();
     } catch (e) {
       this.feedbackError.set(errorMessage(e));
     } finally {

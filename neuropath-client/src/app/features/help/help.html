@@ -166,7 +166,7 @@
                 <div class="alert alert-error" role="alert">{{ feedbackError() }}</div>
               }
               @if (feedbackSent()) {
-                <div class="alert alert-success" role="status">Thank you! Your feedback helps us make NeuroPath better.</div>
+                <div class="alert alert-success" role="status">Thank you! Your feedback helps us make NeuroPath better. Our reply will appear under “Your feedback”.</div>
               }
               <div class="row">
                 <button class="btn btn-primary" type="submit" [disabled]="feedbackSending()">{{ feedbackSending() ? 'Sending…' : 'Send feedback' }}</button>
@@ -176,7 +176,7 @@
         }
       </section>
 
-      @if (auth.isLoggedIn()) {
+      @if (auth.isLoggedIn() && tab() === 'support') {
         <section class="card" aria-labelledby="requests-title">
           <div class="row">
             <h2 id="requests-title">Your requests</h2>
@@ -218,6 +218,65 @@
                 </li>
               } @empty {
                 <li class="muted small">You haven’t sent any requests yet.</li>
+              }
+            </ul>
+          }
+        </section>
+      }
+
+      @if (auth.isLoggedIn() && tab() === 'feedback') {
+        <section class="card" aria-labelledby="feedback-title">
+          <div class="row">
+            <h2 id="feedback-title">Your feedback</h2>
+            <span class="spacer"></span>
+            @if (answeredFeedback()) {
+              <span class="badge badge-success">{{ answeredFeedback() }} answered</span>
+            }
+          </div>
+
+          @if (myFeedback.error()) {
+            <app-api-error [error]="myFeedback.error()" (retry)="myFeedback.reload()" />
+          } @else if (myFeedback.isLoading() && !myFeedback.hasValue()) {
+            <div class="skeleton short" aria-busy="true" aria-label="Loading your feedback"></div>
+          } @else {
+            <ul class="tickets">
+              @for (f of feedbackList(); track f.id) {
+                <li>
+                  <details class="ticket" [open]="$first && !!f.adminResponse">
+                    <summary>
+                      <span class="ticket-head">
+                        <strong>{{ f.category }}</strong>
+                        <span class="muted small">
+                          Sent {{ when(f.createdAt) | date: 'mediumDate' }}
+                          @if (f.rating) {
+                            <span class="rating">· {{ f.rating }}<app-icon name="star" [size]="12" /><span class="sr-only"> of 5 stars</span></span>
+                          }
+                        </span>
+                      </span>
+                      @if (f.adminResponse) {
+                        <span class="badge badge-success">Answered</span>
+                      } @else if (f.isReviewed) {
+                        <span class="badge">Read</span>
+                      } @else {
+                        <span class="badge badge-warning">Sent</span>
+                      }
+                    </summary>
+                    <p class="pre-line small">{{ f.message }}</p>
+                    @if (f.adminResponse) {
+                      <div class="reply">
+                        <span class="eyebrow">Reply from the NeuroPath team</span>
+                        <p class="pre-line small">{{ f.adminResponse }}</p>
+                        @if (f.reviewedAt) {
+                          <span class="muted small">{{ when(f.reviewedAt) | date: 'medium' }}</span>
+                        }
+                      </div>
+                    } @else {
+                      <p class="muted small">Thanks! We read every message. If we reply, you’ll see it here.</p>
+                    }
+                  </details>
+                </li>
+              } @empty {
+                <li class="muted small">You haven’t sent any feedback yet.</li>
               }
             </ul>
           }

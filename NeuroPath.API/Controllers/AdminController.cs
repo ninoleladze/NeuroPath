@@ -18,6 +18,10 @@ public class FeedbackController : ApiControllerBase
     [HttpPost]
     public async Task<ActionResult<FeedbackDto>> Create(CreateFeedbackDto dto) => Ok(await _feedback.CreateAsync(dto, CurrentUserId));
 
+    /// <summary>The caller's own feedback (newest 50) with the admin's replies.</summary>
+    [HttpGet("mine")]
+    public async Task<ActionResult<List<FeedbackDto>>> GetMine() => Ok(await _feedback.GetUserFeedbackAsync(CurrentUserId));
+
     [HttpGet]
     [Authorize(Roles = AppRoles.Admin)]
     public async Task<ActionResult<List<FeedbackDto>>> GetAll([FromQuery] int page = 1, [FromQuery] int pageSize = 20, [FromQuery] bool? reviewed = null)

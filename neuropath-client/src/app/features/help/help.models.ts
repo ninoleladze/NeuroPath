@@ -41,3 +41,16 @@ export interface CreateFeedback {
   rating: number | null;
   category: string;
 }
+
+/** A user's own feedback, as returned by `GET /api/feedback/mine`. */
+export interface Feedback {
+  id: number;
+  subject: string;
+  message: string;
+  rating: number | null;
+  category: string;
+  isReviewed: boolean;
+  adminResponse: string | null;
+  createdAt: string;
+  reviewedAt: string | null;
+}

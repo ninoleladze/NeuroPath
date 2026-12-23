@@ -15,6 +15,7 @@ Interactive documentation is served at `/swagger` in the Development environment
 
 | Method | Route | Access |
 |---|---|---|
+| GET | `/api/feedback/mine` | Signed in |
 | POST | `/api/feedback` | Signed in |
 | GET | `/api/feedback?reviewed=false` | Admin |
 | GET | `/api/feedback/counts` | Admin |

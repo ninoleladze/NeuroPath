@@ -56,6 +56,7 @@ public class FeedbackDto
     public bool IsReviewed { get; set; }
     public string? AdminResponse { get; set; }
     public DateTime CreatedAt { get; set; }
+    public DateTime? ReviewedAt { get; set; }
 }
 
 public class CreateFeedbackDto

@@ -117,6 +117,11 @@ export class NotificationBell {
     return LINKS[n.type] ?? null;
   }
 
+  /** Query string for the link: a reply to feedback opens the Help page on its feedback tab. */
+  protected linkParams(n: AppNotification): Record<string, string> | null {
+    return n.type === 'SupportReply' && n.referenceType === 'Feedback' ? { tab: 'feedback' } : null;
+  }
+
   protected icon(n: AppNotification): string {
     return ICONS[n.type] ?? 'bell';
   }

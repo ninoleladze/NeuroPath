@@ -50,7 +50,7 @@
         @for (n of store.items(); track n.id) {
           <li class="item" [class.unread]="!n.isRead">
             @if (link(n); as href) {
-              <a class="item-main" [routerLink]="href" (click)="activate(n)">
+              <a class="item-main" [routerLink]="href" [queryParams]="linkParams(n)" (click)="activate(n)">
                 <ng-container *ngTemplateOutlet="body; context: { $implicit: n }" />
               </a>
             } @else {

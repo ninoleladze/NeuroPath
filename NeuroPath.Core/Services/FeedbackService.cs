@@ -38,10 +38,37 @@ public class FeedbackService : IFeedbackService
                 Category = f.Category,
                 IsReviewed = f.IsReviewed,
                 AdminResponse = f.AdminResponse,
-                CreatedAt = f.CreatedAt
+                CreatedAt = f.CreatedAt,
+                ReviewedAt = f.ReviewedAt
             })
             .ToListAsync();
     }
+
+    /// <summary>Longest list of past feedback a user gets back on the Help page.</summary>
+    private const int UserFeedbackMax = 50;
+
+    /// <summary>The user's own feedback, newest first, with the admin's reply when there is one.</summary>
+    public async Task<List<FeedbackDto>> GetUserFeedbackAsync(string userId)
+        => await _db.Feedbacks.AsNoTracking()
+            .Where(f => f.UserId == userId)
+            .OrderByDescending(f => f.CreatedAt)
+            .ThenByDescending(f => f.Id)
+            .Take(UserFeedbackMax)
+            .Select(f => new FeedbackDto
+            {
+                Id = f.Id,
+                UserId = f.UserId,
+                UserName = f.User.UserName!,
+                Subject = f.Subject,
+                Message = f.Message,
+                Rating = f.Rating,
+                Category = f.Category,
+                IsReviewed = f.IsReviewed,
+                AdminResponse = f.AdminResponse,
+                CreatedAt = f.CreatedAt,
+                ReviewedAt = f.ReviewedAt
+            })
+            .ToListAsync();
 
     public async Task<FeedbackCountsDto> GetCountsAsync() => new()
     {
@@ -72,7 +99,7 @@ public class FeedbackService : IFeedbackService
 
     /// <summary>
     /// Saves the admin's reply, marks the feedback reviewed and sends the reply to its author as a
-    /// notification (the Help page doesn't list past feedback, so the notification carries the text).
+    /// notification (the reply is also listed under "Your feedback" on the Help page).
     /// </summary>
     public async Task<bool> RespondAsync(int id, string response)
     {

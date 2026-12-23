@@ -117,6 +117,13 @@ select.input { cursor: pointer; }
 }
 .ticket-head { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .ticket-head strong { overflow-wrap: anywhere; font-weight: 500; }
+.rating {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--warning);
+  app-icon ::ng-deep svg { fill: currentColor; }
+}
 .reply {
   padding: 10px 12px;
   border-left: 3px solid var(--primary);

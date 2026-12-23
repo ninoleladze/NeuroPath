@@ -175,4 +175,34 @@ public class SupportInboxServiceTests : IDisposable
         Assert.Equal(2, counts.Total);
         Assert.Equal(1, counts.Unreviewed);
     }
+
+    [Fact]
+    public async Task UserFeedback_ListsOnlyOwnFeedback_NewestFirst_WithReply()
+    {
+        await TestData.AddUserAsync(_database.Context, "player");
+        await TestData.AddUserAsync(_database.Context, "other");
+        var service = Feedback();
+        var first = await service.CreateAsync(FeedbackEntry("First idea"), "player");
+        await service.CreateAsync(FeedbackEntry("Second idea"), "player");
+        await service.CreateAsync(FeedbackEntry("Not mine"), "other");
+        await service.RespondAsync(first.Id, "Thanks, we're on it.");
+
+        var mine = await Feedback().GetUserFeedbackAsync("player");
+
+        Assert.Equal(new[] { "Second idea", "First idea" }, mine.Select(f => f.Message).ToArray());
+        Assert.All(mine, f => Assert.Equal("player", f.UserId));
+        Assert.False(mine[0].IsReviewed);
+        Assert.Null(mine[0].ReviewedAt);
+        Assert.True(mine[1].IsReviewed);
+        Assert.Equal("Thanks, we're on it.", mine[1].AdminResponse);
+        Assert.NotNull(mine[1].ReviewedAt);
+    }
+
+    [Fact]
+    public async Task UserFeedback_NoFeedback_ReturnsEmptyList()
+    {
+        await TestData.AddUserAsync(_database.Context, "player");
+
+        Assert.Empty(await Feedback().GetUserFeedbackAsync("player"));
+    }
 }

@@ -5,7 +5,10 @@
       <p>Answers to common questions. Can’t find yours? Send us a message.</p>
     </div>
     @if (auth.isAdmin()) {
-      <a class="btn" routerLink="/admin/support"><app-icon name="mail" [size]="16" /> Support inbox</a>
+      <div class="row admin-links">
+        <a class="btn" routerLink="/admin/faq"><app-icon name="edit" [size]="16" /> Edit FAQ</a>
+        <a class="btn" routerLink="/admin/support"><app-icon name="mail" [size]="16" /> Support inbox</a>
+      </div>
     }
   </div>
 

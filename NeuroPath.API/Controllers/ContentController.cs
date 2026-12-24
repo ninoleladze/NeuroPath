@@ -178,6 +178,19 @@ public class FaqController : ApiControllerBase
     [AllowAnonymous]
     public async Task<ActionResult<List<FaqCategoryDto>>> GetCategories() => Ok(await _faq.GetCategoriesAsync());
 
+    /// <summary>Every category and question, hidden ones included, for the admin FAQ editor.</summary>
+    [HttpGet("admin")]
+    [Authorize(Roles = AppRoles.Admin)]
+    public async Task<ActionResult<List<FaqCategoryDto>>> GetAdminList() => Ok(await _faq.GetAdminListAsync());
+
+    [HttpPost("categories")]
+    [Authorize(Roles = AppRoles.Admin)]
+    public async Task<ActionResult<FaqCategoryDto>> CreateCategory(SaveFaqCategoryDto dto) => Ok(await _faq.CreateCategoryAsync(dto));
+
+    [HttpPut("categories/{id:int}")]
+    [Authorize(Roles = AppRoles.Admin)]
+    public async Task<ActionResult<FaqCategoryDto>> UpdateCategory(int id, SaveFaqCategoryDto dto) => OkOrNotFound(await _faq.UpdateCategoryAsync(id, dto));
+
     [HttpPost]
     [Authorize(Roles = AppRoles.Admin)]
     public async Task<ActionResult<FaqDto>> Create(CreateFaqDto dto) => Ok(await _faq.CreateFaqAsync(dto));

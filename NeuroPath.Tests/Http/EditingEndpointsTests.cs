@@ -1,5 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -15,6 +17,9 @@ namespace NeuroPath.Tests.Http;
 
 public class EditingEndpointsTests : IClassFixture<ApiFactory>
 {
+    /// <summary>The API writes enums as strings (e.g. <c>TeamDto.MyRole</c>), so reading DTOs back needs the same converter.</summary>
+    private static readonly JsonSerializerOptions ApiJson = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
+
     private readonly ApiFactory _factory;
 
     public EditingEndpointsTests(ApiFactory factory) => _factory = factory;
@@ -134,7 +139,7 @@ public class EditingEndpointsTests : IClassFixture<ApiFactory>
         using var memberClient = _factory.ClientFor(member.AccessToken);
 
         var created = await leaderClient.PostAsJsonAsync("/api/teams", TeamBody($"Team {Guid.NewGuid():N}"[..20], 10));
-        var team = (await created.Content.ReadFromJsonAsync<TeamDto>())!;
+        var team = (await created.Content.ReadFromJsonAsync<TeamDto>(ApiJson))!;
         await coLeaderClient.PostAsync($"/api/teams/{team.Id}/join", null);
         await memberClient.PostAsync($"/api/teams/{team.Id}/join", null);
         var promote = await leaderClient.PutAsJsonAsync($"/api/teams/{team.Id}/members/{coLeader.Id}/role", new { role = "CoLeader" });

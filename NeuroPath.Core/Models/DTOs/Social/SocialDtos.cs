@@ -95,6 +95,8 @@ public class TeamDto
     public bool IsActive { get; set; }
     public int MemberCount { get; set; }
     public DateTime CreatedAt { get; set; }
+    /// <summary>The caller's role in this team; null for guests and non-members.</summary>
+    public TeamRole? MyRole { get; set; }
 }
 
 public class CreateTeamDto

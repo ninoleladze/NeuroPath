@@ -1,0 +1,151 @@
+<div class="container page">
+  <div class="page-header">
+    <div>
+      <h1>Teams</h1>
+      <p>Train together. Every point a member earns also counts for the team.</p>
+    </div>
+    <div class="row">
+      <a routerLink="/leaderboard" class="btn"><app-icon name="trophy" [size]="16" /> Leaderboard</a>
+      @if (auth.isLoggedIn()) {
+        @if (!creating()) {
+          <button type="button" class="btn btn-primary" (click)="creating.set(true)">Create a team</button>
+        }
+      } @else {
+        <a routerLink="/login" [queryParams]="{ returnUrl: '/teams' }" class="btn btn-primary">Log in to join</a>
+      }
+    </div>
+  </div>
+
+  @if (creating() && auth.isLoggedIn()) {
+    <section class="card create" aria-labelledby="create-title">
+      <h2 id="create-title">Create a team</h2>
+      <p class="muted small">You become its leader. Others can find it here and join while there's room.</p>
+      <app-team-form idPrefix="new-team" [save]="create" (cancelled)="creating.set(false)" />
+    </section>
+  }
+
+  <!-- Your teams -->
+  @if (auth.isLoggedIn()) {
+    <section class="mine" aria-labelledby="mine-title">
+      <h2 id="mine-title">Your teams</h2>
+      @if (mine.error()) {
+        <app-api-error [error]="mine.error()" (retry)="mine.reload()" />
+      } @else if (mine.isLoading() && !mine.hasValue()) {
+        <div class="skeleton tile-skeleton"></div>
+      } @else if (mine.hasValue()) {
+        @if (mine.value().length) {
+          <ul class="tiles" role="list">
+            @for (t of mine.value(); track t.id) {
+              <li>
+                <a class="card tile" [routerLink]="['/teams', t.id]">
+                  @if (avatar(t.avatarUrl); as src) {
+                    <img class="crest" [src]="src" alt="" width="44" height="44" loading="lazy" />
+                  } @else {
+                    <span class="crest" aria-hidden="true">{{ initial(t.name) }}</span>
+                  }
+                  <span class="tile-main">
+                    <strong>{{ t.name }}</strong>
+                    <span class="small muted">{{ t.memberCount }} / {{ t.maxMembers }} members · <span class="mono">{{ t.totalPoints | number }}</span> pts</span>
+                  </span>
+                  @if (t.myRole) {
+                    <span class="badge" [class.badge-primary]="t.myRole !== 'Member'">{{ roleLabels[t.myRole] }}</span>
+                  }
+                  <app-icon name="arrow" [size]="16" />
+                </a>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="muted small none">You're not in a team yet. Join one below, or create your own.</p>
+        }
+      }
+    </section>
+  }
+
+  <!-- Find a team -->
+  <section class="card browse" aria-labelledby="browse-title">
+    <div class="row browse-head">
+      <h2 id="browse-title">{{ searching() ? 'Search results' : 'Top teams' }}</h2>
+      <span class="spacer"></span>
+      <div class="search">
+        <label for="team-search" class="sr-only">Search teams by name or description</label>
+        <input
+          id="team-search"
+          class="input"
+          type="search"
+          autocomplete="off"
+          maxlength="100"
+          placeholder="Search teams"
+          [value]="term()"
+          (input)="onSearch($any($event.target).value)"
+          (keydown.escape)="clearSearch()"
+        />
+        @if (term()) {
+          <button type="button" class="btn btn-ghost btn-sm clear" (click)="clearSearch()" aria-label="Clear search">
+            <app-icon name="x" [size]="16" />
+          </button>
+        }
+      </div>
+    </div>
+
+    @if (actionError(); as e) {
+      <div class="alert alert-error" role="alert">{{ e }}</div>
+    }
+
+    <div aria-live="polite">
+      @if (all.error()) {
+        <app-api-error [error]="all.error()" (retry)="all.reload()" />
+      } @else if (all.isLoading() && !all.hasValue()) {
+        <div class="stack">
+          @for (i of [1, 2, 3, 4]; track i) { <div class="skeleton row-skeleton"></div> }
+        </div>
+      } @else if (all.hasValue()) {
+        @if (all.value().length) {
+          <ol class="teams" role="list">
+            @for (t of all.value(); track t.id; let i = $index) {
+              @let role = roleIn(t);
+              <li class="team" [class.is-mine]="role">
+                @if (rank(i); as r) {
+                  <span class="rank mono" [class.podium]="r <= 3" [attr.aria-label]="'Rank ' + r">{{ r }}</span>
+                }
+                <a class="team-main" [routerLink]="['/teams', t.id]">
+                  <strong>{{ t.name }}</strong>
+                  @if (t.description) { <span class="desc small muted">{{ t.description }}</span> }
+                </a>
+                <span class="members small" [attr.aria-label]="t.memberCount + ' of ' + t.maxMembers + ' members'">
+                  <app-icon name="user" [size]="14" /> {{ t.memberCount }}/{{ t.maxMembers }}
+                </span>
+                <span class="pts mono">{{ t.totalPoints | number }}<span class="muted small"> pts</span></span>
+                <span class="act">
+                  @if (role) {
+                    <span class="badge badge-primary">{{ role }}</span>
+                  } @else if (isFull(t)) {
+                    <span class="badge">Full</span>
+                  } @else if (auth.isLoggedIn()) {
+                    <button type="button" class="btn btn-sm btn-primary" [disabled]="joining() !== null" (click)="join(t)"
+                      [attr.aria-label]="'Join ' + t.name">{{ joining() === t.id ? 'Joining…' : 'Join' }}</button>
+                  } @else {
+                    <a class="btn btn-sm" [routerLink]="['/teams', t.id]">View</a>
+                  }
+                </span>
+              </li>
+            }
+          </ol>
+          @if (canShowMore()) {
+            <div class="more">
+              <button type="button" class="btn btn-sm" [disabled]="all.isLoading()" (click)="showMore()">{{ all.isLoading() ? 'Loading…' : 'Show more' }}</button>
+            </div>
+          }
+        } @else if (searching()) {
+          <p class="muted small none">No team matches “{{ term().trim() }}”.</p>
+        } @else {
+          <div class="empty">
+            <app-icon name="user" [size]="26" />
+            <p><strong>No teams yet.</strong></p>
+            <p class="small">Be the first: create a team and invite your friends.</p>
+          </div>
+        }
+      }
+    </div>
+  </section>
+</div>

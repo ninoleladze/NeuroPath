@@ -143,6 +143,8 @@ public class WeeklyChallengeDto
     public bool IsTeamChallenge { get; set; }
     public string? ImageUrl { get; set; }
     public int ParticipantCount { get; set; }
+    /// <summary>Participants (players or teams) who reached every target.</summary>
+    public int CompletedCount { get; set; }
 }
 
 /// <summary>A challenge the current user joined, with how far they got.</summary>
@@ -167,6 +169,8 @@ public class CreateWeeklyChallengeDto
     public int TargetPoints { get; set; }
     public decimal? TargetAccuracy { get; set; }
     public int BonusPoints { get; set; }
+    /// <summary>Optional cap on players (or teams) who can join; null means no limit.</summary>
+    public int? MaxParticipants { get; set; }
     public bool IsTeamChallenge { get; set; }
     public string? ImageUrl { get; set; }
 }

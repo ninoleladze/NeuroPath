@@ -83,6 +83,7 @@ public class CreateWeeklyChallengeDtoValidator : AbstractValidator<CreateWeeklyC
             .WithName("TargetPoints").WithMessage("Set at least one target (exercises or points).");
         RuleFor(x => x.TargetAccuracy).InclusiveBetween(0, 100).When(x => x.TargetAccuracy.HasValue);
         RuleFor(x => x.BonusPoints).InclusiveBetween(0, 10000);
+        RuleFor(x => x.MaxParticipants).InclusiveBetween(1, 100000).When(x => x.MaxParticipants.HasValue);
         RuleFor(x => x.ImageUrl).OptionalUrl();
     }
 }

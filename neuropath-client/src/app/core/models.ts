@@ -534,7 +534,9 @@ export type NotificationType =
   | 'MessageReceived'
   | 'RewardEarned'
   | 'CertificateEarned'
-  | 'EmailVerified';
+  | 'EmailVerified'
+  | 'SupportReply'
+  | 'ChallengeCompleted';
 
 export interface AppNotification {
   id: number;
@@ -627,6 +629,8 @@ export interface WeeklyChallenge {
   isTeamChallenge: boolean;
   imageUrl: string | null;
   participantCount: number;
+  /** Players (or teams) who reached every target. */
+  completedCount: number;
 }
 
 export interface MyChallenge {

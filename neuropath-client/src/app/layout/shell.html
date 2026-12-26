@@ -76,6 +76,7 @@
     <span class="muted small">© {{ year }} NeuroPath · Built with ASP.NET Core 10 &amp; Angular</span>
     <span class="spacer"></span>
     @if (auth.isAdmin()) {
+      <a class="small" routerLink="/admin/challenges">Challenges admin</a>
       <a class="small" routerLink="/admin/support">Support inbox</a>
     }
     <a class="small" routerLink="/help">Help</a>

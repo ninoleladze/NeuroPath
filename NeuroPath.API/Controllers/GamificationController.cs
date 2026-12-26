@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using NeuroPath.Core.Common;
+using NeuroPath.Core.Enums;
 using NeuroPath.Core.Interfaces;
 using NeuroPath.Core.Models.DTOs.Admin;
 using NeuroPath.Core.Models.DTOs.Gamification;
@@ -156,6 +157,13 @@ public class ChallengesController : ApiControllerBase
     [HttpGet]
     [AllowAnonymous]
     public async Task<ActionResult<List<WeeklyChallengeDto>>> GetAll() => Ok(await _challenges.GetAllAsync());
+
+    /// <summary>Admin list: every challenge, including inactive and ended ones (filter: current, ended, inactive, all).</summary>
+    [HttpGet("all")]
+    [Authorize(Roles = AppRoles.Admin)]
+    public async Task<ActionResult<List<WeeklyChallengeDto>>> GetAdminList(
+        [FromQuery] ChallengeListFilter filter = ChallengeListFilter.Current, [FromQuery] int page = 1, [FromQuery] int pageSize = 20)
+        => Ok(await _challenges.GetAdminListAsync(filter, page, pageSize));
 
     [HttpGet("mine")]
     [Authorize]

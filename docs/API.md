@@ -245,6 +245,7 @@ Boards take `?period=weekly|monthly|alltime`. When the caller is signed in, game
 | Method | Route | Access |
 |---|---|---|
 | GET | `/api/challenges` | Anyone |
+| GET | `/api/challenges/all?filter=current` | Admin |
 | GET | `/api/challenges/mine` | Signed in |
 | GET | `/api/challenges/{id}` | Anyone |
 | GET | `/api/challenges/{id}/leaderboard` | Anyone |
@@ -255,6 +256,8 @@ Boards take `?period=weekly|monthly|alltime`. When the caller is signed in, game
 | POST | `/api/challenges/{id}/teams/{teamId}/join` | Signed in |
 
 An individual challenge is created automatically for every week (Monday 00:00 – Sunday 23:59:59 UTC) by the maintenance job when no individual challenge overlaps that week, so admin-made challenges take its place. The leaderboard hides players who turned off *Show on leaderboard*.
+
+`GET /api/challenges/all` lists every challenge for the admin screen (`filter`: `current` = active and not ended, `ended`, `inactive`, `all`; paged). Challenge DTOs include `completedCount`, and create/update accept an optional `maxParticipants`. Finishing a challenge sends the player a `ChallengeCompleted` notification with the bonus.
 
 ## `/api/courses`
 

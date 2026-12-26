@@ -1,3 +1,4 @@
+using NeuroPath.Core.Models.DTOs.Admin;
 using NeuroPath.Core.Models.DTOs.Auth;
 using NeuroPath.Core.Models.DTOs.Quiz;
 using NeuroPath.Core.Models.DTOs.Training;
@@ -80,5 +81,22 @@ public class ValidatorTests
         var dto = new CreateTrainingPlanDto { Title = "Plan", StartDate = DateTime.UtcNow, EndDate = DateTime.UtcNow.AddDays(-1) };
 
         Assert.False(new CreateTrainingPlanDtoValidator().Validate(dto).IsValid);
+    }
+
+    [Theory]
+    [InlineData(null, true)]
+    [InlineData(1, true)]
+    [InlineData(0, false)]
+    [InlineData(-5, false)]
+    public void WeeklyChallenge_ParticipantLimit_MustBePositiveWhenSet(int? max, bool valid)
+    {
+        var start = new DateTime(2027, 1, 4, 0, 0, 0, DateTimeKind.Utc);
+        var dto = new CreateWeeklyChallengeDto
+        {
+            Title = "Week", Description = "Play", StartDate = start, EndDate = start.AddDays(7).AddSeconds(-1),
+            TargetExerciseCount = 10, BonusPoints = 100, MaxParticipants = max
+        };
+
+        Assert.Equal(valid, new CreateWeeklyChallengeDtoValidator().Validate(dto).IsValid);
     }
 }

@@ -2,6 +2,8 @@ using Microsoft.EntityFrameworkCore;
 using NeuroPath.Core.Common;
 using NeuroPath.Core.Enums;
 using NeuroPath.Core.Interfaces;
+using NeuroPath.Core.Models.Domain.Challenges;
+using NeuroPath.Core.Models.Domain.Communication;
 using NeuroPath.Core.Models.Domain.Exercises;
 using NeuroPath.Core.Models.Domain.Gamification;
 using NeuroPath.Core.Models.Domain.Wellness;
@@ -147,6 +149,17 @@ public class ProgressionService : IProgressionService
                 uc.Status = ChallengeStatus.Completed;
                 uc.CompletedAt = now;
                 await AwardPointsAsync(userId, challenge.BonusPoints, PointSource.Challenge, challenge.Id);
+                _db.Notifications.Add(new Notification
+                {
+                    UserId = userId,
+                    Title = "Challenge completed!",
+                    Message = challenge.BonusPoints > 0
+                        ? $"You finished \"{challenge.Title}\" and earned {challenge.BonusPoints} bonus points."
+                        : $"You finished \"{challenge.Title}\".",
+                    Type = NotificationType.ChallengeCompleted,
+                    ReferenceId = challenge.Id,
+                    ReferenceType = nameof(WeeklyChallenge)
+                });
             }
         }
 

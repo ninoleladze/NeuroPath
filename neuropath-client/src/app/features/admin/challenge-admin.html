@@ -1,0 +1,197 @@
+<div class="container page">
+  <div class="page-header">
+    <div>
+      <p class="eyebrow">Admin</p>
+      <h1>Weekly challenges</h1>
+      <p>Create, edit and switch off challenges. Players join them on the <a routerLink="/challenges">challenges page</a> and get a notification with their bonus when they finish.</p>
+    </div>
+    @if (editing() === null) {
+      <button type="button" class="btn btn-primary" (click)="startNew()"><app-icon name="target" [size]="16" /> New challenge</button>
+    }
+  </div>
+
+  <p class="sr-only" aria-live="polite">{{ flash() }}</p>
+  @if (flash(); as message) {
+    <div class="alert alert-success row flash" role="status">
+      <app-icon name="check" [size]="18" />
+      <span>{{ message }}</span>
+      <span class="spacer"></span>
+      <button type="button" class="dismiss" aria-label="Dismiss" (click)="flash.set(null)"><app-icon name="x" [size]="16" /></button>
+    </div>
+  }
+
+  @if (editing(); as target) {
+    <form class="card form challenge-form" [formGroup]="form" (ngSubmit)="save()" aria-labelledby="form-title">
+      <div class="form-head">
+        <h2 id="form-title">{{ target === 'new' ? 'New challenge' : 'Edit challenge' }}</h2>
+        @if (target !== 'new' && target.participantCount > 0) {
+          <span class="muted small">{{ target.participantCount }} {{ target.isTeamChallenge ? 'team' : 'player' }}{{ target.participantCount === 1 ? '' : 's' }} joined. Their progress is kept.</span>
+        }
+      </div>
+
+      <div class="field">
+        <label for="c-title">Title</label>
+        <input #titleInput id="c-title" class="input" formControlName="title" [maxlength]="titleMax" placeholder="e.g. Ten-Game Week" />
+      </div>
+
+      <div class="field">
+        <label for="c-description">Description</label>
+        <textarea id="c-description" class="input" rows="3" formControlName="description" [maxlength]="descriptionMax" placeholder="What players should do, in one or two sentences."></textarea>
+      </div>
+
+      <fieldset class="group">
+        <legend>When</legend>
+        <div class="row presets">
+          <span class="muted small">Quick fill (Monday – Sunday, UTC):</span>
+          <button type="button" class="btn btn-sm" (click)="setWeek(0)">This week</button>
+          <button type="button" class="btn btn-sm" (click)="setWeek(1)">Next week</button>
+        </div>
+        <div class="form-2">
+          <div class="field">
+            <label for="c-start">Starts</label>
+            <input id="c-start" class="input" type="datetime-local" formControlName="start" />
+          </div>
+          <div class="field">
+            <label for="c-end">Ends</label>
+            <input id="c-end" class="input" type="datetime-local" formControlName="end" />
+          </div>
+        </div>
+        <span class="hint">Times are in your time zone ({{ timeZone }}). At most 31 days. While an individual challenge overlaps a week, the automatic weekly challenge is not created for it.</span>
+      </fieldset>
+
+      <fieldset class="group">
+        <legend>Targets</legend>
+        <div class="form-3">
+          <div class="field">
+            <label for="c-games">Games to finish</label>
+            <input id="c-games" class="input" type="number" inputmode="numeric" min="0" step="1" formControlName="targetExerciseCount" />
+          </div>
+          <div class="field">
+            <label for="c-points">Points to earn</label>
+            <input id="c-points" class="input" type="number" inputmode="numeric" min="0" step="10" formControlName="targetPoints" />
+          </div>
+          <div class="field">
+            <label for="c-accuracy">Average accuracy <span class="hint">(optional, %)</span></label>
+            <input id="c-accuracy" class="input" type="number" inputmode="decimal" min="0" max="100" step="1" formControlName="targetAccuracy" placeholder="No minimum" />
+          </div>
+        </div>
+        <span class="hint">Use 0 for a target you don't need. At least games or points must be set.</span>
+      </fieldset>
+
+      <fieldset class="group">
+        <legend>Reward &amp; players</legend>
+        <div class="form-3">
+          <div class="field">
+            <label for="c-bonus">Bonus points</label>
+            <input id="c-bonus" class="input" type="number" inputmode="numeric" min="0" [max]="bonusMax" step="10" formControlName="bonusPoints" />
+          </div>
+          <div class="field">
+            <label for="c-max">Participant limit <span class="hint">(optional)</span></label>
+            <input id="c-max" class="input" type="number" inputmode="numeric" min="1" step="1" formControlName="maxParticipants" placeholder="No limit" />
+          </div>
+          <div class="field">
+            <label for="c-image">Image URL <span class="hint">(optional)</span></label>
+            <input id="c-image" class="input" type="url" inputmode="url" formControlName="imageUrl" placeholder="https://…" />
+          </div>
+        </div>
+        <label class="check">
+          <input type="checkbox" formControlName="isTeamChallenge" />
+          <span>Team challenge <span class="muted small">— teams are entered by their leader and count their members' points</span></span>
+        </label>
+        @if (typeLocked()) {
+          <span class="hint">The type can't change after someone has joined.</span>
+        }
+      </fieldset>
+
+      @if (formError(); as error) {
+        <div class="alert alert-error" role="alert">{{ error }}</div>
+      }
+
+      <div class="row actions">
+        <button type="submit" class="btn btn-primary" [disabled]="saving()">
+          {{ saving() ? 'Saving…' : target === 'new' ? 'Create challenge' : 'Save changes' }}
+        </button>
+        <button type="button" class="btn btn-ghost" [disabled]="saving()" (click)="cancel()">Cancel</button>
+      </div>
+    </form>
+  }
+
+  <div class="chips" role="group" aria-label="Filter challenges">
+    @for (f of filters; track f.value) {
+      <button type="button" class="badge" [class.badge-primary]="filter() === f.value" [attr.aria-pressed]="filter() === f.value" (click)="setFilter(f.value)">{{ f.label }}</button>
+    }
+  </div>
+
+  @if (challenges.error()) {
+    <app-api-error [error]="challenges.error()" (retry)="challenges.reload()" />
+  } @else if (challenges.isLoading() && !challenges.hasValue()) {
+    <div class="stack" aria-busy="true" aria-label="Loading challenges">
+      <div class="skeleton row-skeleton"></div>
+      <div class="skeleton row-skeleton"></div>
+      <div class="skeleton row-skeleton"></div>
+    </div>
+  } @else {
+    <ul class="list" [attr.aria-busy]="challenges.isLoading()">
+      @for (c of list(); track c.id) {
+        @let key = 'challenge-' + c.id;
+        <li class="card entry" [class.off]="!c.isActive">
+          <div class="entry-top">
+            <div class="entry-head">
+              <strong>{{ c.title }}</strong>
+              <span class="muted small meta">
+                <span><app-icon name="clock" [size]="14" /> {{ when(c.startDate) | date: 'EEE d MMM, HH:mm' }} – {{ when(c.endDate) | date: 'EEE d MMM y, HH:mm' }}</span>
+              </span>
+            </div>
+            <span class="badges">
+              @if (c.isTeamChallenge) { <span class="badge">Team</span> }
+              <span class="badge" [class]="state(c).badge">{{ state(c).label }}</span>
+            </span>
+          </div>
+
+          <p class="muted small description">{{ c.description }}</p>
+
+          <dl class="facts">
+            <div><dt>Targets</dt><dd>{{ targets(c) }}</dd></div>
+            <div><dt>Bonus</dt><dd>{{ c.bonusPoints }} pts</dd></div>
+            <div>
+              <dt>{{ c.isTeamChallenge ? 'Teams' : 'Players' }}</dt>
+              <dd>{{ c.participantCount }}@if (c.maxParticipants !== null) { / {{ c.maxParticipants }} } joined · {{ c.completedCount }} finished</dd>
+            </div>
+          </dl>
+
+          @if (rowError()?.id === c.id) {
+            <div class="alert alert-error" role="alert">{{ rowError()?.message }}</div>
+          }
+
+          <div class="row actions">
+            <button type="button" class="btn btn-sm" [disabled]="busy() === key || saving()" (click)="edit(c)">Edit</button>
+            <button type="button" class="btn btn-sm" [class.btn-danger]="c.isActive" [disabled]="busy() === key" (click)="toggleActive(c)">
+              {{ busy() === key ? 'Saving…' : c.isActive ? 'Switch off' : 'Switch on' }}
+            </button>
+            @if (stateOf(c) === 'running' && !c.isTeamChallenge) {
+              <a class="btn btn-sm btn-ghost" routerLink="/challenges">See it live <app-icon name="arrow" [size]="14" /></a>
+            }
+          </div>
+        </li>
+      } @empty {
+        <li class="empty">
+          <app-icon name="target" [size]="28" />
+          @switch (filter()) {
+            @case ('current') { <p>No challenge is running or planned. The maintenance job adds one for each week, or create your own.</p> }
+            @case ('ended') { <p>No ended challenges yet.</p> }
+            @case ('inactive') { <p>No challenge is switched off.</p> }
+            @default { <p>No challenges yet.</p> }
+          }
+        </li>
+      }
+    </ul>
+
+    @if (more()) {
+      <div class="more">
+        <button type="button" class="btn" [disabled]="challenges.isLoading()" (click)="showMore()">
+          {{ challenges.isLoading() ? 'Loading…' : 'Show more' }}
+        </button>
+      </div>
+    }
+  }
+</div>

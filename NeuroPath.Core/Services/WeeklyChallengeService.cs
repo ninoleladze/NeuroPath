@@ -1,5 +1,6 @@
 using System.Linq.Expressions;
 using Microsoft.EntityFrameworkCore;
+using NeuroPath.Core.Common;
 using NeuroPath.Core.Enums;
 using NeuroPath.Core.Exceptions;
 using NeuroPath.Core.Interfaces;
@@ -30,7 +31,10 @@ public class WeeklyChallengeService : IWeeklyChallengeService
         IsActive = c.IsActive,
         IsTeamChallenge = c.IsTeamChallenge,
         ImageUrl = c.ImageUrl,
-        ParticipantCount = c.IsTeamChallenge ? c.TeamChallengeEntries.Count : c.UserChallenges.Count
+        ParticipantCount = c.IsTeamChallenge ? c.TeamChallengeEntries.Count : c.UserChallenges.Count,
+        CompletedCount = c.IsTeamChallenge
+            ? c.TeamChallengeEntries.Count(e => e.Status == ChallengeStatus.Completed)
+            : c.UserChallenges.Count(uc => uc.Status == ChallengeStatus.Completed)
     };
 
     public async Task<List<WeeklyChallengeDto>> GetAllAsync()
@@ -41,6 +45,28 @@ public class WeeklyChallengeService : IWeeklyChallengeService
             .OrderBy(c => c.StartDate)
             .Select(ToDto)
             .ToListAsync();
+    }
+
+    public async Task<List<WeeklyChallengeDto>> GetAdminListAsync(ChallengeListFilter filter = ChallengeListFilter.Current, int page = 1, int pageSize = 20)
+    {
+        var (skip, take) = Paging.Normalize(page, pageSize);
+        var now = DateTime.UtcNow;
+        var query = _db.WeeklyChallenges.AsNoTracking();
+
+        query = filter switch
+        {
+            ChallengeListFilter.Current => query.Where(c => c.IsActive && c.EndDate >= now),
+            ChallengeListFilter.Ended => query.Where(c => c.IsActive && c.EndDate < now),
+            ChallengeListFilter.Inactive => query.Where(c => !c.IsActive),
+            _ => query
+        };
+
+        // Current challenges read best soonest-first; history reads best newest-first.
+        query = filter == ChallengeListFilter.Current
+            ? query.OrderBy(c => c.StartDate).ThenBy(c => c.Id)
+            : query.OrderByDescending(c => c.StartDate).ThenByDescending(c => c.Id);
+
+        return await query.Skip(skip).Take(take).Select(ToDto).ToListAsync();
     }
 
     public async Task<WeeklyChallengeDto?> GetByIdAsync(int id)
@@ -182,6 +208,7 @@ public class WeeklyChallengeService : IWeeklyChallengeService
         c.TargetPoints = dto.TargetPoints;
         c.TargetAccuracy = dto.TargetAccuracy;
         c.BonusPoints = dto.BonusPoints;
+        c.MaxParticipants = dto.MaxParticipants;
         c.IsTeamChallenge = dto.IsTeamChallenge;
         c.ImageUrl = dto.ImageUrl;
     }

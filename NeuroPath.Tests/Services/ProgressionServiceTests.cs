@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using NeuroPath.Core.Enums;
+using NeuroPath.Core.Models.Domain.Challenges;
 using NeuroPath.Core.Services;
 using NeuroPath.Tests.Infrastructure;
 
@@ -114,5 +115,45 @@ public class ProgressionServiceTests : IDisposable
 
         await using var check = _database.NewContext();
         Assert.Equal(1, (await check.Streaks.SingleAsync()).CurrentStreak);
+    }
+
+    private async Task<WeeklyChallenge> AddRunningChallengeAsync(string userId)
+    {
+        var challenge = new WeeklyChallenge
+        {
+            Title = "Ten-Game Week", Description = "Play ten games", StartDate = DateTime.UtcNow.AddDays(-1), EndDate = DateTime.UtcNow.AddDays(5),
+            TargetExerciseCount = 2, TargetPoints = 0, BonusPoints = 150
+        };
+        _database.Context.WeeklyChallenges.Add(challenge);
+        await _database.Context.SaveChangesAsync();
+        _database.Context.UserChallenges.Add(new UserChallenge { UserId = userId, WeeklyChallengeId = challenge.Id });
+        await _database.Context.SaveChangesAsync();
+        return challenge;
+    }
+
+    [Fact]
+    public async Task ChallengeProgress_ReachingTheTargets_AwardsBonusAndNotifiesOnce()
+    {
+        await TestData.AddUserAsync(_database.Context, "player");
+        var challenge = await AddRunningChallengeAsync("player");
+        var service = new ProgressionService(_database.Context);
+
+        await service.ApplyChallengeProgressAsync("player", 10, countsAsExercise: true, accuracy: 90m);
+        await _database.Context.SaveChangesAsync();
+        Assert.Equal(0, await _database.Context.Notifications.CountAsync());
+
+        await service.ApplyChallengeProgressAsync("player", 10, countsAsExercise: true, accuracy: 90m);
+        await _database.Context.SaveChangesAsync();
+        await service.ApplyChallengeProgressAsync("player", 10, countsAsExercise: true, accuracy: 90m);
+        await _database.Context.SaveChangesAsync();
+
+        await using var check = _database.NewContext();
+        var notification = await check.Notifications.SingleAsync();
+        Assert.Equal("player", notification.UserId);
+        Assert.Equal(NotificationType.ChallengeCompleted, notification.Type);
+        Assert.Equal(challenge.Id, notification.ReferenceId);
+        Assert.Contains("150 bonus points", notification.Message);
+        Assert.Equal(ChallengeStatus.Completed, (await check.UserChallenges.SingleAsync()).Status);
+        Assert.Equal(150, (await check.Users.SingleAsync()).TotalPoints);
     }
 }

@@ -22,6 +22,8 @@ const LINKS: Record<string, string> = {
   EmailVerified: '/profile',
   FriendRequest: '/friends',
   MessageReceived: '/messages',
+  ChallengeStarted: '/challenges',
+  ChallengeCompleted: '/challenges',
 };
 
 const ICONS: Record<string, string> = {
@@ -37,6 +39,7 @@ const ICONS: Record<string, string> = {
   MessageReceived: 'mail',
   EmailVerified: 'check',
   SupportReply: 'mail',
+  ChallengeCompleted: 'trophy',
 };
 
 /** Nav-bar bell with an unread badge and a dropdown of the latest notifications. */

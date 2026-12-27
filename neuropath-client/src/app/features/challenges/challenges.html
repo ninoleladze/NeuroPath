@@ -5,6 +5,9 @@
       <p>Hit this week's targets for bonus points. Every game you finish, and every quiz point, counts.</p>
     </div>
     <div class="row">
+      @if (auth.isAdmin()) {
+        <a routerLink="/admin/challenges" class="btn">Manage</a>
+      }
       <a routerLink="/leaderboard" class="btn">Leaderboard</a>
       <a routerLink="/games" class="btn btn-primary">Play a game</a>
     </div>

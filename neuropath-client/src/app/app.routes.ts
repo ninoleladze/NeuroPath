@@ -48,6 +48,7 @@ export const routes: Routes = [
       // Admin
       { path: 'admin/support', title: 'Support inbox · NeuroPath', canActivate: [adminGuard], loadComponent: () => import('./features/admin/support-inbox').then((m) => m.SupportInbox) },
       { path: 'admin/faq', title: 'FAQ editor · NeuroPath', canActivate: [adminGuard], loadComponent: () => import('./features/admin/faq-editor').then((m) => m.FaqEditor) },
+      { path: 'admin/challenges', title: 'Manage challenges · NeuroPath', canActivate: [adminGuard], loadComponent: () => import('./features/admin/challenge-admin').then((m) => m.ChallengeAdmin) },
 
       { path: '**', redirectTo: '' },
     ],

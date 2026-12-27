@@ -345,6 +345,7 @@ An individual challenge is created automatically for every week (Monday 00:00 â€
 | Method | Route | Access |
 |---|---|---|
 | GET | `/api/teams` | Anyone |
+| GET | `/api/teams/mine` | Signed in |
 | GET | `/api/teams/{id}` | Anyone |
 | GET | `/api/teams/{id}/members` | Anyone |
 | POST | `/api/teams` | Signed in |
@@ -354,6 +355,8 @@ An individual challenge is created automatically for every week (Monday 00:00 â€
 | POST | `/api/teams/{id}/join` | Signed in |
 | POST | `/api/teams/{id}/leave` | Signed in |
 | PUT | `/api/teams/{id}/members/{userId}/role` | Signed in |
+
+`GET /api/teams?search=` filters active teams by name or description (case ignored). Every team returned by `/api/teams`, `/api/teams/mine` and `/api/teams/{id}` carries `myRole` (`Leader`, `CoLeader`, `Member`, or `null` for guests and non-members). Leaders edit and archive the team and change roles (making someone `Leader` hands over leadership and makes you a co-leader); leaders and co-leaders remove members below their own role; when the leader leaves, the longest-serving co-leader (else member) takes over, and the last member leaving archives the team.
 
 ## `/api/training-plans`
 

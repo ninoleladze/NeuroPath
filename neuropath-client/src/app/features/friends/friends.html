@@ -4,10 +4,13 @@
       <h1>Friends</h1>
       <p>Find people you train with, answer friend requests and keep track of your friends.</p>
     </div>
-    <a routerLink="/messages" class="btn btn-sm messages-btn">
-      <app-icon name="mail" [size]="16" /> Messages
-      @if (messages.unread()) { <span class="count unread" [attr.aria-label]="messages.unread() + ' unread'">{{ messages.unread() > 99 ? '99+' : messages.unread() }}</span> }
-    </a>
+    <div class="row">
+      <a routerLink="/teams" class="btn btn-sm"><app-icon name="user" [size]="16" /> Teams</a>
+      <a routerLink="/messages" class="btn btn-sm messages-btn">
+        <app-icon name="mail" [size]="16" /> Messages
+        @if (messages.unread()) { <span class="count unread" [attr.aria-label]="messages.unread() + ' unread'">{{ messages.unread() > 99 ? '99+' : messages.unread() }}</span> }
+      </a>
+    </div>
   </div>
 
   <!-- Search -->

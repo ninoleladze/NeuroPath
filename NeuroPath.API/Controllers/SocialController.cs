@@ -85,12 +85,16 @@ public class TeamsController : ApiControllerBase
 
     [HttpGet]
     [AllowAnonymous]
-    public async Task<ActionResult<List<TeamDto>>> GetAll([FromQuery] int page = 1, [FromQuery] int pageSize = 20)
-        => Ok(await _teams.GetAllAsync(page, pageSize));
+    public async Task<ActionResult<List<TeamDto>>> GetAll([FromQuery] int page = 1, [FromQuery] int pageSize = 20, [FromQuery] string? search = null)
+        => Ok(await _teams.GetAllAsync(page, pageSize, search, OptionalUserId));
+
+    [HttpGet("mine")]
+    [Authorize]
+    public async Task<ActionResult<List<TeamDto>>> GetMine() => Ok(await _teams.GetMineAsync(CurrentUserId));
 
     [HttpGet("{id:int}")]
     [AllowAnonymous]
-    public async Task<ActionResult<TeamDto>> GetById(int id) => OkOrNotFound(await _teams.GetByIdAsync(id));
+    public async Task<ActionResult<TeamDto>> GetById(int id) => OkOrNotFound(await _teams.GetByIdAsync(id, OptionalUserId));
 
     [HttpGet("{id:int}/members")]
     [AllowAnonymous]

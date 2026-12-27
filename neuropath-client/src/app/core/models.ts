@@ -609,6 +609,39 @@ export interface Conversation {
   isFriend: boolean;
 }
 
+// ---- Teams ----
+export type TeamRole = 'Leader' | 'CoLeader' | 'Member';
+
+export interface Team {
+  id: number;
+  name: string;
+  description: string | null;
+  avatarUrl: string | null;
+  maxMembers: number;
+  totalPoints: number;
+  isActive: boolean;
+  memberCount: number;
+  createdAt: string;
+  /** Your role in the team; null for guests and non-members. */
+  myRole: TeamRole | null;
+}
+
+export interface TeamMember {
+  userId: string;
+  userName: string;
+  avatarUrl: string | null;
+  role: TeamRole;
+  joinedAt: string;
+  contributedPoints: number;
+}
+
+/** Body of POST /api/teams and PUT /api/teams/{id}. */
+export interface TeamForm {
+  name: string;
+  description: string | null;
+  maxMembers: number;
+}
+
 // ---- Weekly challenges ----
 export type ChallengeStatus = 'Joined' | 'InProgress' | 'Completed' | 'Failed';
 

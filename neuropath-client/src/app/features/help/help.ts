@@ -9,6 +9,7 @@ import { errorMessage } from '../../core/errors';
 import { parseUtc } from '../../core/time';
 import { ApiError } from '../../shared/api-error';
 import { Icon } from '../../shared/icon';
+import { normalize, notBlank } from '../../shared/text';
 import {
   CreateFeedback,
   CreateSupportTicket,
@@ -202,22 +203,4 @@ export class Help {
       this.feedbackSending.set(false);
     }
   }
-}
-
-/** Lower case, no accents or punctuation, single spaces: "Can't" matches "cant". */
-function normalize(value: string): string {
-  return value
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/['’]/g, '')
-    .replace(/[^\p{L}\p{N}]+/gu, ' ')
-    .trim();
-}
-
-/** Rejects text that is only spaces (the API would refuse it). */
-function notBlank(control: { value: unknown }) {
-  return typeof control.value === 'string' && control.value.length > 0 && !control.value.trim()
-    ? { blank: true }
-    : null;
 }

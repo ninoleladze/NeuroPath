@@ -53,6 +53,15 @@ public class CreateFaqDtoValidator : AbstractValidator<CreateFaqDto>
     }
 }
 
+public class SaveFaqCategoryDtoValidator : AbstractValidator<SaveFaqCategoryDto>
+{
+    public SaveFaqCategoryDtoValidator()
+    {
+        RuleFor(x => x.Name).NotEmpty().MaximumLength(100);
+        RuleFor(x => x.DisplayOrder).GreaterThanOrEqualTo(0);
+    }
+}
+
 public class CreateSupportTicketDtoValidator : AbstractValidator<CreateSupportTicketDto>
 {
     public CreateSupportTicketDtoValidator()

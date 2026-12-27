@@ -78,10 +78,12 @@ public class FaqCategoryDto
 public class FaqDto
 {
     public int Id { get; set; }
+    public int FaqCategoryId { get; set; }
     public string Question { get; set; } = string.Empty;
     public string Answer { get; set; } = string.Empty;
     public int DisplayOrder { get; set; }
     public int ViewCount { get; set; }
+    public bool IsPublished { get; set; } = true;
 }
 
 public class CreateFaqDto
@@ -89,6 +91,14 @@ public class CreateFaqDto
     public int FaqCategoryId { get; set; }
     public string Question { get; set; } = string.Empty;
     public string Answer { get; set; } = string.Empty;
+    public int DisplayOrder { get; set; }
+    /// <summary>Hidden questions stay in the admin list but are left out of the public Help page.</summary>
+    public bool IsPublished { get; set; } = true;
+}
+
+public class SaveFaqCategoryDto
+{
+    public string Name { get; set; } = string.Empty;
     public int DisplayOrder { get; set; }
 }
 

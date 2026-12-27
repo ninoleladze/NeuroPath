@@ -152,9 +152,12 @@ The list includes `exerciseCount` for each area. The detail adds the scientific 
 |---|---|---|
 | GET | `/api/faq` | Anyone |
 | GET | `/api/faq/categories` | Anyone |
-| POST | `/api/faq` | Admin |
-| PUT | `/api/faq/{id}` | Admin |
+| GET | `/api/faq/admin` (every category and question, hidden ones included) | Admin |
+| POST | `/api/faq` (`isPublished: false` hides it from the Help page) | Admin |
+| PUT | `/api/faq/{id}` (can also move it to another category) | Admin |
 | DELETE | `/api/faq/{id}` | Admin |
+| POST | `/api/faq/categories` | Admin |
+| PUT | `/api/faq/categories/{id}` | Admin |
 
 ## `/api/exercises`
 

@@ -1,0 +1,234 @@
+<div class="container page">
+  <div class="page-header">
+    <div>
+      <p class="eyebrow">Admin</p>
+      <h1>FAQ editor</h1>
+      <p>Write the questions and answers people see on the <a routerLink="/help">Help page</a>. Hidden questions stay here but are not shown to users.</p>
+    </div>
+    <div class="row header-actions">
+      <a class="btn" routerLink="/admin/support"><app-icon name="mail" [size]="16" /> Support inbox</a>
+      <button type="button" class="btn btn-primary" [disabled]="!data.hasValue()" (click)="startNewCategory()">
+        <app-icon name="plus" [size]="16" /> New category
+      </button>
+    </div>
+  </div>
+
+  <p class="sr-only" aria-live="polite">{{ flash() }}</p>
+  @if (flash(); as message) {
+    <div class="alert alert-success row flash" role="status">
+      <app-icon name="check" [size]="18" />
+      <span>{{ message }}</span>
+      <span class="spacer"></span>
+      <button type="button" class="dismiss" aria-label="Dismiss" (click)="flash.set(null)"><app-icon name="x" [size]="16" /></button>
+    </div>
+  }
+
+  @if (data.error()) {
+    <app-api-error [error]="data.error()" (retry)="data.reload()" />
+  } @else if (data.isLoading() && !data.hasValue()) {
+    <div class="stack" aria-busy="true" aria-label="Loading questions">
+      <div class="skeleton block-skeleton"></div>
+      <div class="skeleton block-skeleton"></div>
+    </div>
+  } @else {
+    <div class="toolbar">
+      <div class="search">
+        <app-icon name="search" [size]="18" />
+        <label for="faq-admin-search" class="sr-only">Search questions and answers</label>
+        <input
+          id="faq-admin-search"
+          class="input"
+          type="search"
+          placeholder="Search questions and answers"
+          [value]="search()"
+          (input)="search.set($any($event.target).value)"
+        />
+      </div>
+      <div class="chips" role="group" aria-label="Show questions">
+        @for (f of visibilityFilters(); track f.value) {
+          <button type="button" class="badge" [class.badge-primary]="visibility() === f.value" [attr.aria-pressed]="visibility() === f.value" (click)="visibility.set(f.value)">
+            {{ f.label }} <span class="count">{{ f.count }}</span>
+          </button>
+        }
+      </div>
+    </div>
+
+    @if (filtering()) {
+      <p class="muted small results" aria-live="polite">
+        {{ matchCount() }} {{ matchCount() === 1 ? 'question' : 'questions' }} found ·
+        <button type="button" class="link" (click)="clearFilters()">Show all</button>
+      </p>
+    }
+
+    @if (isEditingCategory(null)) {
+      <div class="card category-form-card">
+        <ng-container [ngTemplateOutlet]="categoryFormTpl" [ngTemplateOutletContext]="{ id: 'new' }" />
+      </div>
+    }
+
+    <div class="categories" [attr.aria-busy]="data.isLoading()">
+      @for (c of visible(); track c.id) {
+        <section class="category card" [attr.aria-labelledby]="'cat-' + c.id">
+          @if (isEditingCategory(c.id)) {
+            <ng-container [ngTemplateOutlet]="categoryFormTpl" [ngTemplateOutletContext]="{ id: c.id }" />
+          } @else {
+            <header class="category-head">
+              <div class="category-title">
+                <h2 [id]="'cat-' + c.id">{{ c.name }}</h2>
+                <span class="muted small">
+                  {{ c.total }} {{ c.total === 1 ? 'question' : 'questions' }}
+                  @if (c.hidden) { · {{ c.hidden }} hidden }
+                  · order {{ c.displayOrder }}
+                </span>
+              </div>
+              <div class="row category-actions">
+                <button type="button" class="btn btn-sm btn-ghost" [attr.aria-label]="'Rename ' + c.name" (click)="startEditCategory(c)">
+                  <app-icon name="edit" [size]="15" /> Rename
+                </button>
+                <button type="button" class="btn btn-sm" (click)="startNewFaq(c)">
+                  <app-icon name="plus" [size]="15" /> Add question
+                </button>
+              </div>
+            </header>
+          }
+
+          @if (isAddingTo(c.id)) {
+            <div class="faq-form-wrap new">
+              <ng-container [ngTemplateOutlet]="faqFormTpl" [ngTemplateOutletContext]="{ id: 'new' }" />
+            </div>
+          }
+
+          <ul class="faqs">
+            @for (f of c.faqs; track f.id) {
+              <li class="faq" [class.hidden-faq]="!f.isPublished">
+                @if (isEditingFaq(f.id)) {
+                  <div class="faq-form-wrap">
+                    <ng-container [ngTemplateOutlet]="faqFormTpl" [ngTemplateOutletContext]="{ id: f.id }" />
+                  </div>
+                } @else {
+                  <details>
+                    <summary>
+                      <span class="order" [attr.aria-label]="'Order ' + f.displayOrder">{{ f.displayOrder }}</span>
+                      <span class="question">{{ f.question }}</span>
+                      <span class="badges">
+                        @if (!f.isPublished) { <span class="badge badge-warning">Hidden</span> }
+                        @if (f.viewCount) { <span class="muted small views">{{ f.viewCount }} views</span> }
+                      </span>
+                    </summary>
+                    <p class="pre-line answer">{{ f.answer }}</p>
+                  </details>
+
+                  <div class="row faq-actions">
+                    <button type="button" class="btn btn-sm btn-ghost" [attr.aria-label]="'Edit: ' + f.question" (click)="startEditFaq(f)">
+                      <app-icon name="edit" [size]="15" /> Edit
+                    </button>
+                    <button type="button" class="btn btn-sm btn-ghost" [disabled]="busy()" [attr.aria-label]="(f.isPublished ? 'Hide: ' : 'Show: ') + f.question" (click)="toggleVisibility(f)">
+                      <app-icon [name]="f.isPublished ? 'eye-off' : 'eye'" [size]="15" /> {{ f.isPublished ? 'Hide' : 'Show' }}
+                    </button>
+                    @if (confirmDelete() === f.id) {
+                      <span class="confirm" role="group" [attr.aria-label]="'Delete ' + f.question + '?'">
+                        <span class="small">Delete for good?</span>
+                        <button type="button" class="btn btn-sm btn-danger" [disabled]="busy()" (click)="deleteFaq(f)">Delete</button>
+                        <button type="button" class="btn btn-sm btn-ghost" (click)="confirmDelete.set(null)">Keep</button>
+                      </span>
+                    } @else {
+                      <button type="button" class="btn btn-sm btn-ghost danger" [attr.aria-label]="'Delete: ' + f.question" (click)="confirmDelete.set(f.id); rowError.set(null)">
+                        <app-icon name="trash" [size]="15" /> Delete
+                      </button>
+                    }
+                  </div>
+                  @if (errorFor(f.id); as error) {
+                    <div class="alert alert-error" role="alert">{{ error }}</div>
+                  }
+                }
+              </li>
+            } @empty {
+              @if (!isAddingTo(c.id)) {
+                <li class="empty small">No questions yet. This category stays off the Help page until it has a visible question.</li>
+              }
+            }
+          </ul>
+        </section>
+      } @empty {
+        @if (filtering()) {
+          <div class="empty">No questions match. <button type="button" class="link" (click)="clearFilters()">Show all</button></div>
+        } @else if (!isEditingCategory(null)) {
+          <div class="empty">No categories yet. Start with <button type="button" class="link" (click)="startNewCategory()">a new category</button>.</div>
+        }
+      }
+    </div>
+  }
+</div>
+
+<!-- Question form: shown in place of the row being edited, or at the top of a category for a new one. -->
+<ng-template #faqFormTpl let-id="id">
+  <form class="form faq-form" [formGroup]="faqForm" (ngSubmit)="saveFaq()" [attr.aria-label]="id === 'new' ? 'New question' : 'Edit question'">
+    <div class="field">
+      <label for="faq-question">Question</label>
+      <input id="faq-question" class="input" formControlName="question" [maxlength]="questionMax" placeholder="e.g. How do I reset my streak?" />
+      @if (showError('question')) { <span class="error">Write the question (up to {{ questionMax }} characters).</span> }
+    </div>
+
+    <div class="field">
+      <label for="faq-answer">Answer</label>
+      <textarea id="faq-answer" class="input" rows="6" formControlName="answer" [maxlength]="answerMax" placeholder="Keep it short and friendly. Line breaks are kept."></textarea>
+      @if (showError('answer')) { <span class="error">Write the answer.</span> }
+      @else if (length('answer') > answerMax - 500) { <span class="hint">{{ length('answer') }} / {{ answerMax }}</span> }
+    </div>
+
+    <div class="form-row">
+      <div class="field">
+        <label for="faq-category">Category</label>
+        <select id="faq-category" class="input" formControlName="faqCategoryId">
+          @for (c of categories(); track c.id) {
+            <option [ngValue]="c.id">{{ c.name }}</option>
+          }
+        </select>
+      </div>
+      <div class="field order-field">
+        <label for="faq-order">Order</label>
+        <input id="faq-order" class="input" type="number" inputmode="numeric" min="0" formControlName="displayOrder" aria-describedby="faq-order-hint" />
+        <span id="faq-order-hint" class="hint">Lower comes first</span>
+      </div>
+    </div>
+
+    <label class="check">
+      <input type="checkbox" formControlName="isPublished" />
+      <span>Show on the Help page</span>
+    </label>
+
+    @if (formError(); as error) {
+      <div class="alert alert-error" role="alert">{{ error }}</div>
+    }
+
+    <div class="row form-actions">
+      <button type="submit" class="btn btn-primary" [disabled]="busy()">{{ busy() ? 'Saving…' : id === 'new' ? 'Add question' : 'Save' }}</button>
+      <button type="button" class="btn btn-ghost" (click)="cancel()">Cancel</button>
+    </div>
+  </form>
+</ng-template>
+
+<ng-template #categoryFormTpl let-id="id">
+  <form class="form category-form" [formGroup]="categoryForm" (ngSubmit)="saveCategory()" [attr.aria-label]="id === 'new' ? 'New category' : 'Rename category'">
+    <div class="form-row">
+      <div class="field">
+        <label [for]="'category-name-' + id">{{ id === 'new' ? 'New category' : 'Category name' }}</label>
+        <input [id]="'category-name-' + id" class="input" formControlName="name" [maxlength]="categoryMax" placeholder="e.g. Points & rewards" />
+        @if (showError('name', 'category')) { <span class="error">Give the category a name.</span> }
+      </div>
+      <div class="field order-field">
+        <label [for]="'category-order-' + id">Order</label>
+        <input [id]="'category-order-' + id" class="input" type="number" inputmode="numeric" min="0" formControlName="displayOrder" />
+      </div>
+    </div>
+
+    @if (formError(); as error) {
+      <div class="alert alert-error" role="alert">{{ error }}</div>
+    }
+
+    <div class="row form-actions">
+      <button type="submit" class="btn btn-primary" [disabled]="busy()">{{ busy() ? 'Saving…' : id === 'new' ? 'Add category' : 'Save' }}</button>
+      <button type="button" class="btn btn-ghost" (click)="cancel()">Cancel</button>
+    </div>
+  </form>
+</ng-template>

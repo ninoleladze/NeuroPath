@@ -14,44 +14,45 @@ public class TeamService : ITeamService
 
     public TeamService(INeuroPathDbContext db) => _db = db;
 
-    public async Task<List<TeamDto>> GetAllAsync(int page = 1, int pageSize = 20)
+    public async Task<List<TeamDto>> GetAllAsync(int page = 1, int pageSize = 20, string? search = null, string? userId = null)
     {
         var (skip, take) = Paging.Normalize(page, pageSize);
-        return await _db.Teams.AsNoTracking()
-            .Where(t => t.IsActive)
-            .OrderByDescending(t => t.TotalPoints).ThenBy(t => t.Name)
-            .Skip(skip).Take(take)
-            .Select(t => new TeamDto
-            {
-                Id = t.Id,
-                Name = t.Name,
-                Description = t.Description,
-                AvatarUrl = t.AvatarUrl,
-                MaxMembers = t.MaxMembers,
-                TotalPoints = t.TotalPoints,
-                IsActive = t.IsActive,
-                MemberCount = t.TeamMembers.Count,
-                CreatedAt = t.CreatedAt
-            })
+        var query = _db.Teams.AsNoTracking().Where(t => t.IsActive);
+
+        var term = search?.Trim().ToLower();
+        if (!string.IsNullOrEmpty(term))
+            query = query.Where(t => t.Name.ToLower().Contains(term) || (t.Description != null && t.Description.ToLower().Contains(term)));
+
+        return await Project(query.OrderByDescending(t => t.TotalPoints).ThenBy(t => t.Name).Skip(skip).Take(take), userId)
             .ToListAsync();
     }
 
-    public async Task<TeamDto?> GetByIdAsync(int id)
-        => await _db.Teams.AsNoTracking()
-            .Where(t => t.Id == id)
-            .Select(t => new TeamDto
-            {
-                Id = t.Id,
-                Name = t.Name,
-                Description = t.Description,
-                AvatarUrl = t.AvatarUrl,
-                MaxMembers = t.MaxMembers,
-                TotalPoints = t.TotalPoints,
-                IsActive = t.IsActive,
-                MemberCount = t.TeamMembers.Count,
-                CreatedAt = t.CreatedAt
-            })
-            .FirstOrDefaultAsync();
+    public async Task<TeamDto?> GetByIdAsync(int id, string? userId = null)
+        => await Project(_db.Teams.AsNoTracking().Where(t => t.Id == id), userId).FirstOrDefaultAsync();
+
+    public async Task<List<TeamDto>> GetMineAsync(string userId)
+        => await Project(
+                _db.Teams.AsNoTracking()
+                    .Where(t => t.IsActive && t.TeamMembers.Any(m => m.UserId == userId))
+                    .OrderByDescending(t => t.TotalPoints).ThenBy(t => t.Name),
+                userId)
+            .ToListAsync();
+
+    /// <summary>Maps teams to DTOs; <paramref name="userId"/> fills <see cref="TeamDto.MyRole"/> (null for guests and non-members).</summary>
+    private static IQueryable<TeamDto> Project(IQueryable<Team> teams, string? userId)
+        => teams.Select(t => new TeamDto
+        {
+            Id = t.Id,
+            Name = t.Name,
+            Description = t.Description,
+            AvatarUrl = t.AvatarUrl,
+            MaxMembers = t.MaxMembers,
+            TotalPoints = t.TotalPoints,
+            IsActive = t.IsActive,
+            MemberCount = t.TeamMembers.Count,
+            CreatedAt = t.CreatedAt,
+            MyRole = t.TeamMembers.Where(m => m.UserId == userId).Select(m => (TeamRole?)m.Role).FirstOrDefault()
+        });
 
     public async Task<TeamDto> CreateAsync(CreateTeamDto dto, string userId)
     {
@@ -72,7 +73,8 @@ public class TeamService : ITeamService
             MaxMembers = team.MaxMembers,
             IsActive = team.IsActive,
             MemberCount = 1,
-            CreatedAt = team.CreatedAt
+            CreatedAt = team.CreatedAt,
+            MyRole = TeamRole.Leader
         };
     }
 
@@ -93,7 +95,7 @@ public class TeamService : ITeamService
         team.Description = dto.Description;
         team.MaxMembers = dto.MaxMembers;
         await _db.SaveChangesAsync();
-        return await GetByIdAsync(teamId);
+        return await GetByIdAsync(teamId, requestingUserId);
     }
 
     public async Task<bool> ArchiveAsync(int teamId, string requestingUserId, bool isAdmin)

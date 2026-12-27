@@ -80,7 +80,7 @@
 
             <div class="actions">
               @if (c.isTeamChallenge) {
-                <span class="muted small">Teams are entered by their leader or co-leader.</span>
+                <span class="muted small"><a routerLink="/teams">Teams</a> are entered by their leader or co-leader.</span>
               } @else if (!auth.isLoggedIn()) {
                 <a class="btn btn-primary btn-sm" routerLink="/login" [queryParams]="{ returnUrl: '/challenges' }">Log in to join</a>
               } @else if (mine.isLoading() && !mine.hasValue()) {

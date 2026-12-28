@@ -217,14 +217,16 @@ public class WeeklyChallengeService : IWeeklyChallengeService
 
     public async Task<List<MyTeamChallengeDto>> GetMyTeamEntriesAsync(string userId)
     {
-        var rows = await _db.TeamMembers.AsNoTracking()
-            .Where(m => m.UserId == userId && m.Team.IsActive)
-            .SelectMany(m => m.Team.TeamChallengeEntries.Select(e => new
-            {
-                e.WeeklyChallengeId, e.TeamId, TeamName = m.Team.Name, m.Role,
-                e.TotalPoints, e.Status, e.JoinedAt, e.CompletedAt,
-                e.WeeklyChallenge.Title, e.WeeklyChallenge.StartDate, e.WeeklyChallenge.EndDate
-            }))
+        // A plain join (not SelectMany over a navigation) so it translates without APPLY on every provider.
+        var rows = await _db.TeamChallengeEntries.AsNoTracking()
+            .Join(_db.TeamMembers.Where(m => m.UserId == userId && m.Team.IsActive),
+                e => e.TeamId, m => m.TeamId,
+                (e, m) => new
+                {
+                    e.WeeklyChallengeId, e.TeamId, TeamName = m.Team.Name, m.Role,
+                    e.TotalPoints, e.Status, e.JoinedAt, e.CompletedAt,
+                    e.WeeklyChallenge.Title, e.WeeklyChallenge.StartDate, e.WeeklyChallenge.EndDate
+                })
             .OrderByDescending(r => r.EndDate).ThenBy(r => r.TeamName)
             .Take(50)
             .ToListAsync();

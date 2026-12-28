@@ -2,6 +2,7 @@ using NeuroPath.Core.Enums;
 using NeuroPath.Core.Exceptions;
 using NeuroPath.Core.Models.Domain.Challenges;
 using NeuroPath.Core.Models.Domain.Identity;
+using NeuroPath.Core.Models.Domain.Social;
 using NeuroPath.Core.Models.DTOs.Admin;
 using NeuroPath.Core.Services;
 using NeuroPath.Tests.Infrastructure;
@@ -150,5 +151,70 @@ public class WeeklyChallengeServiceTests : IDisposable
         var updated = await Service().UpdateAsync(created.Id, dto);
         Assert.NotNull(updated);
         Assert.Null(updated.MaxParticipants);
+    }
+
+    private async Task<Team> AddTeamAsync(string name, params (string UserId, TeamRole Role)[] members)
+    {
+        var team = new Team { Name = name, CreatedByUserId = members[0].UserId };
+        foreach (var (userId, role) in members) team.TeamMembers.Add(new TeamMember { UserId = userId, Role = role });
+        _database.Context.Teams.Add(team);
+        await _database.Context.SaveChangesAsync();
+        return team;
+    }
+
+    [Fact]
+    public async Task TeamStandings_RankByPoints_AndHideArchivedTeams()
+    {
+        await TestData.AddUserAsync(_database.Context, "a");
+        await TestData.AddUserAsync(_database.Context, "b");
+        await TestData.AddUserAsync(_database.Context, "c");
+        var now = DateTime.UtcNow;
+        var challenge = await AddChallengeAsync("Team Sprint", now.AddDays(-1), now.AddDays(5), isTeam: true);
+        var owls = await AddTeamAsync("Night Owls", ("a", TeamRole.Leader), ("b", TeamRole.Member));
+        var larks = await AddTeamAsync("Early Larks", ("b", TeamRole.Leader));
+        var gone = await AddTeamAsync("Old Crew", ("c", TeamRole.Leader));
+        gone.IsActive = false;
+        _database.Context.TeamChallengeEntries.AddRange(
+            new TeamChallengeEntry { TeamId = owls.Id, WeeklyChallengeId = challenge.Id, TotalPoints = 120, Status = ChallengeStatus.InProgress },
+            new TeamChallengeEntry { TeamId = larks.Id, WeeklyChallengeId = challenge.Id, TotalPoints = 540, Status = ChallengeStatus.Completed, CompletedAt = now },
+            new TeamChallengeEntry { TeamId = gone.Id, WeeklyChallengeId = challenge.Id, TotalPoints = 900 });
+        await _database.Context.SaveChangesAsync();
+
+        var standings = await Service().GetTeamStandingsAsync(challenge.Id);
+
+        Assert.Equal(new[] { "Early Larks", "Night Owls" }, standings.Select(s => s.TeamName));
+        Assert.Equal(new[] { 1, 2 }, standings.Select(s => s.Rank));
+        Assert.Equal("Completed", standings[0].Status);
+        Assert.Equal(2, standings[1].MemberCount);
+        Assert.Equal(120, standings[1].TotalPoints);
+    }
+
+    [Fact]
+    public async Task MyTeamEntries_ListEntriesOfTheUsersActiveTeams_WithTheirRole()
+    {
+        await TestData.AddUserAsync(_database.Context, "player");
+        await TestData.AddUserAsync(_database.Context, "other");
+        var now = DateTime.UtcNow;
+        var challenge = await AddChallengeAsync("Team Sprint", now.AddDays(-1), now.AddDays(5), isTeam: true);
+        var mineLed = await AddTeamAsync("Night Owls", ("player", TeamRole.Leader));
+        var mineMember = await AddTeamAsync("Early Larks", ("other", TeamRole.Leader), ("player", TeamRole.Member));
+        var notMine = await AddTeamAsync("Strangers", ("other", TeamRole.Leader));
+        var archived = await AddTeamAsync("Old Crew", ("player", TeamRole.Leader));
+        archived.IsActive = false;
+        _database.Context.TeamChallengeEntries.AddRange(
+            new TeamChallengeEntry { TeamId = mineLed.Id, WeeklyChallengeId = challenge.Id, TotalPoints = 40 },
+            new TeamChallengeEntry { TeamId = mineMember.Id, WeeklyChallengeId = challenge.Id, TotalPoints = 75 },
+            new TeamChallengeEntry { TeamId = notMine.Id, WeeklyChallengeId = challenge.Id },
+            new TeamChallengeEntry { TeamId = archived.Id, WeeklyChallengeId = challenge.Id });
+        await _database.Context.SaveChangesAsync();
+
+        var entries = await Service().GetMyTeamEntriesAsync("player");
+
+        Assert.Equal(new[] { "Early Larks", "Night Owls" }, entries.Select(e => e.TeamName));
+        Assert.All(entries, e => { Assert.Equal(challenge.Id, e.ChallengeId); Assert.Equal("Team Sprint", e.ChallengeTitle); });
+        Assert.Equal(TeamRole.Member, entries[0].MyRole);
+        Assert.Equal(75, entries[0].TotalPoints);
+        Assert.Equal(TeamRole.Leader, entries[1].MyRole);
+        Assert.Equal("Joined", entries[1].Status);
     }
 }

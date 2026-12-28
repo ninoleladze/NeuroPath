@@ -250,8 +250,10 @@ Boards take `?period=weekly|monthly|alltime`. When the caller is signed in, game
 | GET | `/api/challenges` | Anyone |
 | GET | `/api/challenges/all?filter=current` | Admin |
 | GET | `/api/challenges/mine` | Signed in |
+| GET | `/api/challenges/mine/teams` | Signed in |
 | GET | `/api/challenges/{id}` | Anyone |
 | GET | `/api/challenges/{id}/leaderboard` | Anyone |
+| GET | `/api/challenges/{id}/teams` | Anyone |
 | POST | `/api/challenges` | Admin |
 | PUT | `/api/challenges/{id}` | Admin |
 | PUT | `/api/challenges/{id}/active` | Admin |
@@ -261,6 +263,8 @@ Boards take `?period=weekly|monthly|alltime`. When the caller is signed in, game
 An individual challenge is created automatically for every week (Monday 00:00 – Sunday 23:59:59 UTC) by the maintenance job when no individual challenge overlaps that week, so admin-made challenges take its place. The leaderboard hides players who turned off *Show on leaderboard*.
 
 `GET /api/challenges/all` lists every challenge for the admin screen (`filter`: `current` = active and not ended, `ended`, `inactive`, `all`; paged). Challenge DTOs include `completedCount`, and create/update accept an optional `maxParticipants`. Finishing a challenge sends the player a `ChallengeCompleted` notification with the bonus.
+
+Team challenges: a team leader or co-leader enters the team with `POST /api/challenges/{id}/teams/{teamId}/join`; from then on every point a member earns counts toward the challenge's `targetPoints` (the other targets are not used for teams). `GET /api/challenges/{id}/teams` ranks the entered teams (top 50, archived teams hidden), and `GET /api/challenges/mine/teams` lists the entries of the caller's active teams with the challenge title/dates and the caller's `myRole`. When a team reaches the target, the challenge's bonus is added to the team's points (not to each player) and every member gets a `ChallengeCompleted` notification.
 
 ## `/api/courses`
 

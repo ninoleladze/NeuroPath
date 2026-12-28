@@ -73,6 +73,23 @@
   li.met .progress > span { background: var(--success); }
 }
 
+/* Team challenges only count points, so the box shows that one target and your teams' bars. */
+.team-targets {
+  .note { margin: 0; }
+  .my-teams {
+    list-style: none;
+    margin: 2px 0 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .team-link { font-weight: 600; color: inherit; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .team-link:hover { color: var(--primary); }
+}
+
+.team-select { width: auto; max-width: 220px; height: 34px; min-height: 34px; padding-top: 4px; padding-bottom: 4px; font-size: 0.88rem; }
+
 .actions {
   display: flex;
   flex-wrap: wrap;
@@ -136,6 +153,8 @@
   .rank { color: var(--text-muted); text-align: center; }
   .podium .rank { color: var(--warning); font-weight: 700; }
   .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+  a.name { color: inherit; text-decoration: none; }
+  a.name:hover { color: var(--primary); }
   .you {
     margin-left: 6px;
     padding: 1px 6px;
@@ -170,7 +189,8 @@
   .challenges { gap: 12px; margin-bottom: 18px; }
   .challenge h2 { font-size: 1.08rem; }
   .meta .dates { margin-left: 0; width: 100%; }
-  .actions .btn { min-height: 44px; }
+  .actions .btn, .team-select { min-height: 44px; }
+  .team-select { max-width: 100%; height: 44px; flex: 1 1 160px; }
   .rows li {
     grid-template-columns: 28px minmax(0, 1fr) 64px 18px;
     padding: 6px 6px;

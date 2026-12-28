@@ -169,6 +169,11 @@ public class ChallengesController : ApiControllerBase
     [Authorize]
     public async Task<ActionResult<List<MyChallengeDto>>> GetMine() => Ok(await _challenges.GetMineAsync(CurrentUserId));
 
+    /// <summary>Team challenge entries of the caller's teams, with the caller's role in each team.</summary>
+    [HttpGet("mine/teams")]
+    [Authorize]
+    public async Task<ActionResult<List<MyTeamChallengeDto>>> GetMyTeamEntries() => Ok(await _challenges.GetMyTeamEntriesAsync(CurrentUserId));
+
     [HttpGet("{id:int}")]
     [AllowAnonymous]
     public async Task<ActionResult<WeeklyChallengeDto>> GetById(int id) => OkOrNotFound(await _challenges.GetByIdAsync(id));
@@ -176,6 +181,11 @@ public class ChallengesController : ApiControllerBase
     [HttpGet("{id:int}/leaderboard")]
     [AllowAnonymous]
     public async Task<ActionResult<List<ChallengeLeaderboardEntryDto>>> GetLeaderboard(int id) => Ok(await _challenges.GetLeaderboardAsync(id));
+
+    /// <summary>Teams entered in a team challenge, ranked by the points they earned in it.</summary>
+    [HttpGet("{id:int}/teams")]
+    [AllowAnonymous]
+    public async Task<ActionResult<List<TeamChallengeStandingDto>>> GetTeamStandings(int id) => Ok(await _challenges.GetTeamStandingsAsync(id));
 
     [HttpPost]
     [Authorize(Roles = AppRoles.Admin)]

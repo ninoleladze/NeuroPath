@@ -684,3 +684,30 @@ export interface ChallengeLeaderboardEntry {
   completedExercises: number;
   status: ChallengeStatus;
 }
+
+/** A team's row on a team challenge's board (GET /api/challenges/{id}/teams). */
+export interface TeamChallengeStanding {
+  rank: number;
+  teamId: number;
+  teamName: string;
+  memberCount: number;
+  totalPoints: number;
+  status: ChallengeStatus;
+  joinedAt: string;
+  completedAt: string | null;
+}
+
+/** A team challenge entry of one of your teams (GET /api/challenges/mine/teams). */
+export interface MyTeamChallenge {
+  challengeId: number;
+  challengeTitle: string;
+  startDate: string;
+  endDate: string;
+  teamId: number;
+  teamName: string;
+  myRole: TeamRole;
+  totalPoints: number;
+  status: ChallengeStatus;
+  joinedAt: string;
+  completedAt: string | null;
+}

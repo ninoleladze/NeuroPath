@@ -6,6 +6,7 @@ using NeuroPath.Core.Models.Domain.Challenges;
 using NeuroPath.Core.Models.Domain.Communication;
 using NeuroPath.Core.Models.Domain.Exercises;
 using NeuroPath.Core.Models.Domain.Gamification;
+using NeuroPath.Core.Models.Domain.Social;
 using NeuroPath.Core.Models.Domain.Wellness;
 
 namespace NeuroPath.Core.Services;
@@ -196,7 +197,35 @@ public class ProgressionService : IProgressionService
             {
                 entry.Status = ChallengeStatus.Completed;
                 entry.CompletedAt = now;
+                await CompleteTeamChallengeAsync(entry, memberships.First(m => m.TeamId == entry.TeamId).Team);
             }
+        }
+    }
+
+    /// <summary>The bonus goes to the team's points (not to each player), and every member hears about it.</summary>
+    private async Task CompleteTeamChallengeAsync(TeamChallengeEntry entry, Team team)
+    {
+        var challenge = entry.WeeklyChallenge;
+        team.TotalPoints += Math.Max(0, challenge.BonusPoints);
+
+        var memberIds = await _db.TeamMembers
+            .Where(m => m.TeamId == entry.TeamId)
+            .Select(m => m.UserId)
+            .ToListAsync();
+
+        foreach (var memberId in memberIds)
+        {
+            _db.Notifications.Add(new Notification
+            {
+                UserId = memberId,
+                Title = "Team challenge completed!",
+                Message = challenge.BonusPoints > 0
+                    ? $"{team.Name} finished \"{challenge.Title}\" and earned {challenge.BonusPoints} bonus team points."
+                    : $"{team.Name} finished \"{challenge.Title}\".",
+                Type = NotificationType.ChallengeCompleted,
+                ReferenceId = challenge.Id,
+                ReferenceType = nameof(WeeklyChallenge)
+            });
         }
     }
 }

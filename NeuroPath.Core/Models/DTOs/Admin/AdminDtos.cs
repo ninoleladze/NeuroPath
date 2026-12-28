@@ -269,3 +269,33 @@ public class SetActiveDto
 {
     public bool IsActive { get; set; }
 }
+
+/// <summary>One team's standing in a team challenge.</summary>
+public class TeamChallengeStandingDto
+{
+    public int Rank { get; set; }
+    public int TeamId { get; set; }
+    public string TeamName { get; set; } = string.Empty;
+    public int MemberCount { get; set; }
+    /// <summary>Points the team earned in this challenge since it was entered.</summary>
+    public int TotalPoints { get; set; }
+    public string Status { get; set; } = string.Empty;
+    public DateTime JoinedAt { get; set; }
+    public DateTime? CompletedAt { get; set; }
+}
+
+/// <summary>A team challenge entry of one of the caller's teams, with the caller's role in that team.</summary>
+public class MyTeamChallengeDto
+{
+    public int ChallengeId { get; set; }
+    public string ChallengeTitle { get; set; } = string.Empty;
+    public DateTime StartDate { get; set; }
+    public DateTime EndDate { get; set; }
+    public int TeamId { get; set; }
+    public string TeamName { get; set; } = string.Empty;
+    public TeamRole MyRole { get; set; }
+    public int TotalPoints { get; set; }
+    public string Status { get; set; } = string.Empty;
+    public DateTime JoinedAt { get; set; }
+    public DateTime? CompletedAt { get; set; }
+}

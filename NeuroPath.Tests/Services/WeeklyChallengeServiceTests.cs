@@ -217,4 +217,39 @@ public class WeeklyChallengeServiceTests : IDisposable
         Assert.Equal(TeamRole.Leader, entries[1].MyRole);
         Assert.Equal("Joined", entries[1].Status);
     }
+
+    [Fact]
+    public async Task TeamEntries_ListOneTeamsChallenges_NewestFirst_WithPlaceAmongActiveTeams()
+    {
+        await TestData.AddUserAsync(_database.Context, "a");
+        await TestData.AddUserAsync(_database.Context, "b");
+        await TestData.AddUserAsync(_database.Context, "c");
+        var now = DateTime.UtcNow;
+        var past = await AddChallengeAsync("Last week", now.AddDays(-10), now.AddDays(-3), isTeam: true);
+        var current = await AddChallengeAsync("This week", now.AddDays(-1), now.AddDays(5), isTeam: true);
+        var owls = await AddTeamAsync("Night Owls", ("a", TeamRole.Leader));
+        var larks = await AddTeamAsync("Early Larks", ("b", TeamRole.Leader));
+        var gone = await AddTeamAsync("Old Crew", ("c", TeamRole.Leader));
+        gone.IsActive = false;
+        _database.Context.TeamChallengeEntries.AddRange(
+            new TeamChallengeEntry { TeamId = owls.Id, WeeklyChallengeId = past.Id, TotalPoints = 700, Status = ChallengeStatus.Completed, CompletedAt = now.AddDays(-4) },
+            new TeamChallengeEntry { TeamId = owls.Id, WeeklyChallengeId = current.Id, TotalPoints = 120, Status = ChallengeStatus.InProgress },
+            new TeamChallengeEntry { TeamId = larks.Id, WeeklyChallengeId = current.Id, TotalPoints = 300, Status = ChallengeStatus.InProgress },
+            new TeamChallengeEntry { TeamId = gone.Id, WeeklyChallengeId = current.Id, TotalPoints = 900 });
+        await _database.Context.SaveChangesAsync();
+
+        var entries = await Service().GetTeamEntriesAsync(owls.Id);
+
+        Assert.Equal(new[] { "This week", "Last week" }, entries.Select(e => e.ChallengeTitle));
+        Assert.Equal(120, entries[0].TotalPoints);
+        Assert.Equal(500, entries[0].TargetPoints);
+        Assert.Equal(150, entries[0].BonusPoints);
+        Assert.Equal("InProgress", entries[0].Status);
+        Assert.Equal(2, entries[0].Rank);
+        Assert.Equal(2, entries[0].TeamCount);
+        Assert.Equal("Completed", entries[1].Status);
+        Assert.Equal(1, entries[1].Rank);
+        Assert.Equal(1, entries[1].TeamCount);
+        Assert.Empty(await Service().GetTeamEntriesAsync(9999));
+    }
 }

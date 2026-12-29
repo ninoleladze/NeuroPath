@@ -174,6 +174,11 @@ public class ChallengesController : ApiControllerBase
     [Authorize]
     public async Task<ActionResult<List<MyTeamChallengeDto>>> GetMyTeamEntries() => Ok(await _challenges.GetMyTeamEntriesAsync(CurrentUserId));
 
+    /// <summary>One team's challenge entries, for the team page (public, like the team itself).</summary>
+    [HttpGet("~/api/teams/{teamId:int}/challenges")]
+    [AllowAnonymous]
+    public async Task<ActionResult<List<TeamChallengeEntryDto>>> GetTeamEntries(int teamId) => Ok(await _challenges.GetTeamEntriesAsync(teamId));
+
     [HttpGet("{id:int}")]
     [AllowAnonymous]
     public async Task<ActionResult<WeeklyChallengeDto>> GetById(int id) => OkOrNotFound(await _challenges.GetByIdAsync(id));

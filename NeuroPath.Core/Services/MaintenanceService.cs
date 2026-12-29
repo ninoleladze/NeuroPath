@@ -62,6 +62,22 @@ public class MaintenanceService : IMaintenanceService
         return 1;
     }
 
+    public async Task<int> EnsureWeeklyTeamChallengeAsync(DateTime? utcNow = null, CancellationToken cancellationToken = default)
+    {
+        var now = utcNow ?? DateTime.UtcNow;
+        var weekStart = WeeklyChallengeTemplates.WeekStart(now);
+        var weekEnd = weekStart.AddDays(7);
+
+        // Same rule as for individual challenges: any team challenge in this week (even a switched-off one) wins.
+        var exists = await _db.WeeklyChallenges
+            .AnyAsync(c => c.IsTeamChallenge && c.StartDate < weekEnd && c.EndDate >= weekStart, cancellationToken);
+        if (exists) return 0;
+
+        _db.WeeklyChallenges.Add(WeeklyChallengeTemplates.CreateTeam(now));
+        await _db.SaveChangesAsync(cancellationToken);
+        return 1;
+    }
+
     public async Task RefreshLeaderboardsAsync(CancellationToken cancellationToken = default)
     {
         foreach (var period in LeaderboardPeriods)

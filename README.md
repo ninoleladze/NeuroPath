@@ -98,7 +98,7 @@ PostgreSQL (Neon, Frankfurt)           Brevo (transactional e-mail)
 - **Brain games**: sixteen timed, phone-friendly games (memory, attention, logic, language, speed, creativity, emotional intelligence) with automatic scoring and rising difficulty
 - **Training**: exercises with hints and reviews, training plans, daily sessions and skill assessments
 - **Progress**: brain-area levels and XP, progress snapshots, mood logs, an activity log and reports
-- **Gamification**: points ledger, streaks, achievements, certificates, a weekly challenge and a shop
+- **Gamification**: points ledger, streaks, achievements, certificates, weekly individual and team challenges and a shop
 - **Leaderboards**: overall points, a board for every game and quiz, champions, and current and longest streaks
 - **Bonus rewards**: daily spin wheel, 7-day login calendar, hot-streak multiplier and mystery chests, with the odds shown
 - **Social**: friends, teams, direct messages, comments, bookmarks and notifications

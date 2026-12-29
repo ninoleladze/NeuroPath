@@ -158,4 +158,48 @@ public class MaintenanceServiceTests : IDisposable
         await using var check = _database.NewContext();
         Assert.Equal(3, await check.WeeklyChallenges.CountAsync());
     }
+
+    [Fact]
+    public async Task EnsureWeeklyTeamChallenge_CreatesOnePointsOnlyTeamChallengePerWeek()
+    {
+        var wednesday = new DateTime(2026, 12, 23, 15, 30, 0, DateTimeKind.Utc);
+
+        var individual = await CreateService().EnsureWeeklyChallengeAsync(wednesday);
+        var created = await CreateService().EnsureWeeklyTeamChallengeAsync(wednesday);
+        var again = await CreateService().EnsureWeeklyTeamChallengeAsync(wednesday.AddDays(3));
+        var nextWeek = await CreateService().EnsureWeeklyTeamChallengeAsync(wednesday.AddDays(7));
+
+        await using var check = _database.NewContext();
+        var teams = await check.WeeklyChallenges.Where(c => c.IsTeamChallenge).OrderBy(c => c.StartDate).ToListAsync();
+        Assert.Equal((1, 1, 0, 1), (individual, created, again, nextWeek));
+        Assert.Equal(2, teams.Count);
+        Assert.Equal(new DateTime(2026, 12, 21, 0, 0, 0, DateTimeKind.Utc), teams[0].StartDate);
+        Assert.Equal(new DateTime(2026, 12, 27, 23, 59, 59, DateTimeKind.Utc), teams[0].EndDate);
+        Assert.All(teams, c =>
+        {
+            Assert.True(c.IsActive);
+            Assert.Equal(0, c.TargetExerciseCount);
+            Assert.Null(c.TargetAccuracy);
+            Assert.True(c.TargetPoints > 0 && c.BonusPoints > 0);
+            Assert.Contains(WeeklyChallengeTemplates.Teams, t => t.Title == c.Title);
+        });
+        Assert.NotEqual(teams[0].Title, teams[1].Title);
+        Assert.Equal(1, await check.WeeklyChallenges.CountAsync(c => !c.IsTeamChallenge));
+    }
+
+    [Fact]
+    public async Task EnsureWeeklyTeamChallenge_KeepsAnAdminTeamChallenge_EvenWhenSwitchedOff()
+    {
+        var now = new DateTime(2026, 12, 23, 9, 0, 0, DateTimeKind.Utc);
+        _database.Context.WeeklyChallenges.Add(new WeeklyChallenge
+        {
+            Title = "Admin team special", Description = "Made by hand", StartDate = now.AddDays(-1), EndDate = now.AddDays(1),
+            TargetExerciseCount = 0, TargetPoints = 5000, IsTeamChallenge = true, IsActive = false
+        });
+        await _database.Context.SaveChangesAsync();
+
+        Assert.Equal(0, await CreateService().EnsureWeeklyTeamChallengeAsync(now));
+        await using var check = _database.NewContext();
+        Assert.Equal(1, await check.WeeklyChallenges.CountAsync());
+    }
 }

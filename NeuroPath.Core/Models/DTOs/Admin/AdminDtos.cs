@@ -284,6 +284,26 @@ public class TeamChallengeStandingDto
     public DateTime? CompletedAt { get; set; }
 }
 
+/// <summary>One team's entry in a team challenge, for the team page: progress, target and place among the entered teams.</summary>
+public class TeamChallengeEntryDto
+{
+    public int ChallengeId { get; set; }
+    public string ChallengeTitle { get; set; } = string.Empty;
+    public DateTime StartDate { get; set; }
+    public DateTime EndDate { get; set; }
+    public int TargetPoints { get; set; }
+    public int BonusPoints { get; set; }
+    /// <summary>Points the team earned in this challenge since it was entered.</summary>
+    public int TotalPoints { get; set; }
+    public string Status { get; set; } = string.Empty;
+    public DateTime JoinedAt { get; set; }
+    public DateTime? CompletedAt { get; set; }
+    /// <summary>1 + the number of (active) teams with more points in the same challenge; tied teams share a place.</summary>
+    public int Rank { get; set; }
+    /// <summary>Active teams entered in the same challenge.</summary>
+    public int TeamCount { get; set; }
+}
+
 /// <summary>A team challenge entry of one of the caller's teams, with the caller's role in that team.</summary>
 public class MyTeamChallengeDto
 {

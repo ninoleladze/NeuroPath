@@ -247,6 +247,30 @@ public class WeeklyChallengeService : IWeeklyChallengeService
         }).ToList();
     }
 
+    public async Task<List<TeamChallengeEntryDto>> GetTeamEntriesAsync(int teamId)
+    {
+        return await _db.TeamChallengeEntries.AsNoTracking()
+            .Where(e => e.TeamId == teamId)
+            .OrderByDescending(e => e.WeeklyChallenge.EndDate)
+            .Take(30)
+            .Select(e => new TeamChallengeEntryDto
+            {
+                ChallengeId = e.WeeklyChallengeId,
+                ChallengeTitle = e.WeeklyChallenge.Title,
+                StartDate = e.WeeklyChallenge.StartDate,
+                EndDate = e.WeeklyChallenge.EndDate,
+                TargetPoints = e.WeeklyChallenge.TargetPoints,
+                BonusPoints = e.WeeklyChallenge.BonusPoints,
+                TotalPoints = e.TotalPoints,
+                Status = e.Status.ToString(),
+                JoinedAt = e.JoinedAt,
+                CompletedAt = e.CompletedAt,
+                Rank = _db.TeamChallengeEntries.Count(o => o.WeeklyChallengeId == e.WeeklyChallengeId && o.Team.IsActive && o.TotalPoints > e.TotalPoints) + 1,
+                TeamCount = _db.TeamChallengeEntries.Count(o => o.WeeklyChallengeId == e.WeeklyChallengeId && o.Team.IsActive)
+            })
+            .ToListAsync();
+    }
+
     private async Task<WeeklyChallenge> LoadJoinableAsync(int challengeId)
     {
         var challenge = await _db.WeeklyChallenges.AsNoTracking().FirstOrDefaultAsync(c => c.Id == challengeId)

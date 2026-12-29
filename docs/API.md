@@ -260,7 +260,7 @@ Boards take `?period=weekly|monthly|alltime`. When the caller is signed in, game
 | POST | `/api/challenges/{id}/join` | Signed in |
 | POST | `/api/challenges/{id}/teams/{teamId}/join` | Signed in |
 
-An individual challenge is created automatically for every week (Monday 00:00 – Sunday 23:59:59 UTC) by the maintenance job when no individual challenge overlaps that week, so admin-made challenges take its place. The leaderboard hides players who turned off *Show on leaderboard*.
+An individual challenge and a team challenge are created automatically for every week (Monday 00:00 – Sunday 23:59:59 UTC) by the maintenance job, each only when no challenge of the same kind (individual or team, even a switched-off one) overlaps that week, so admin-made challenges take their place. The weekly team challenge has only a points target (2,000–3,000 team points, rotating between three templates). The leaderboard hides players who turned off *Show on leaderboard*.
 
 `GET /api/challenges/all` lists every challenge for the admin screen (`filter`: `current` = active and not ended, `ended`, `inactive`, `all`; paged). Challenge DTOs include `completedCount`, and create/update accept an optional `maxParticipants`. Finishing a challenge sends the player a `ChallengeCompleted` notification with the bonus.
 
@@ -358,6 +358,7 @@ Team challenges: a team leader or co-leader enters the team with `POST /api/chal
 | GET | `/api/teams/mine` | Signed in |
 | GET | `/api/teams/{id}` | Anyone |
 | GET | `/api/teams/{id}/members` | Anyone |
+| GET | `/api/teams/{id}/challenges` | Anyone |
 | POST | `/api/teams` | Signed in |
 | PUT | `/api/teams/{id}` | Signed in |
 | DELETE | `/api/teams/{id}` | Signed in |
@@ -365,6 +366,8 @@ Team challenges: a team leader or co-leader enters the team with `POST /api/chal
 | POST | `/api/teams/{id}/join` | Signed in |
 | POST | `/api/teams/{id}/leave` | Signed in |
 | PUT | `/api/teams/{id}/members/{userId}/role` | Signed in |
+
+`GET /api/teams/{id}/challenges` lists the team's challenge entries (last 30, newest challenge first) with the challenge's title, dates, `targetPoints` and `bonusPoints`, the team's `totalPoints` and `status`, and its `rank` among the `teamCount` active teams in that challenge (tied teams share a place).
 
 `GET /api/teams?search=` filters active teams by name or description (case ignored). Every team returned by `/api/teams`, `/api/teams/mine` and `/api/teams/{id}` carries `myRole` (`Leader`, `CoLeader`, `Member`, or `null` for guests and non-members). Leaders edit and archive the team and change roles (making someone `Leader` hands over leadership and makes you a co-leader); leaders and co-leaders remove members below their own role; when the leader leaves, the longest-serving co-leader (else member) takes over, and the last member leaving archives the team.
 

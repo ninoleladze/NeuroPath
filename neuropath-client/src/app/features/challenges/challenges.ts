@@ -14,7 +14,7 @@ import {
   TeamChallengeStanding,
   WeeklyChallenge,
 } from '../../core/models';
-import { parseUtc } from '../../core/time';
+import { parseUtc, timeLeftText } from '../../core/time';
 import { ApiError } from '../../shared/api-error';
 import { Icon } from '../../shared/icon';
 
@@ -185,17 +185,7 @@ export class Challenges {
 
   /** "Starts Mon 28 Dec", "3 days left", "5 hours left", "Ends in 40 min". */
   protected timeLeft(c: WeeklyChallenge): string {
-    const now = this.now();
-    const start = parseUtc(c.startDate);
-    if (start > now) {
-      return `Starts ${new Date(start).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' })}`;
-    }
-    const ms = parseUtc(c.endDate) - now;
-    if (ms <= 0) return 'Ended';
-    const hours = Math.floor(ms / 3_600_000);
-    if (hours >= 48) return `${Math.floor(hours / 24)} days left`;
-    if (hours >= 1) return `${hours} ${hours === 1 ? 'hour' : 'hours'} left`;
-    return `Ends in ${Math.max(1, Math.round(ms / 60_000))} min`;
+    return timeLeftText(c.startDate, c.endDate, this.now());
   }
 
   /** Share of the challenge's time that has passed, 0–100. */

@@ -104,6 +104,111 @@
       }
     </div>
 
+    <!-- Challenges -->
+    <section class="card challenges" aria-labelledby="challenges-title">
+      <div class="row members-head">
+        <h2 id="challenges-title">Challenges</h2>
+        <span class="spacer"></span>
+        <a routerLink="/challenges" class="small">All challenges</a>
+      </div>
+
+      @if (openChallenges.error() || entries.error()) {
+        <app-api-error [error]="openChallenges.error() || entries.error()" (retry)="openChallenges.reload(); entries.reload()" />
+      } @else if ((openChallenges.isLoading() && !openChallenges.hasValue()) || (entries.isLoading() && !entries.hasValue())) {
+        <div class="skeleton row-skeleton" style="min-height: 96px"></div>
+      } @else {
+        @if (running().length) {
+          <ul class="ch-list" role="list">
+            @for (r of running(); track r.challenge.id) {
+              @let c = r.challenge;
+              <li class="ch" [class.done]="r.entry?.status === 'Completed'">
+                <div class="ch-top">
+                  <strong class="ch-title">{{ c.title }}</strong>
+                  @if (r.entry; as e) {
+                    <span class="badge" [class.badge-success]="e.status === 'Completed'" [class.badge-primary]="e.status !== 'Completed'">
+                      @if (e.status === 'Completed') { <app-icon name="check" [size]="13" /> }
+                      {{ statusLabel(e.status) }}
+                    </span>
+                  } @else if (!hasStarted(c)) {
+                    <span class="badge">Upcoming</span>
+                  }
+                </div>
+                <div class="ch-meta small muted">
+                  <span><app-icon name="clock" [size]="14" /> {{ timeLeft(c) }}</span>
+                  <span><app-icon name="target" [size]="14" /> {{ c.targetPoints | number }} team points</span>
+                  @if (c.bonusPoints > 0) { <span><app-icon name="trophy" [size]="14" /> +{{ c.bonusPoints | number }} bonus</span> }
+                </div>
+
+                @if (r.entry; as e) {
+                  <div class="ch-progress">
+                    <div class="progress" role="progressbar" [attr.aria-valuenow]="e.totalPoints" aria-valuemin="0"
+                      [attr.aria-valuemax]="c.targetPoints" [attr.aria-label]="c.title + ' progress'">
+                      <span [style.width.%]="challengeShare(c.targetPoints, e)"></span>
+                    </div>
+                    <div class="row small ch-numbers">
+                      <span class="mono">{{ e.totalPoints | number }} / {{ c.targetPoints | number }}</span>
+                      <span class="spacer"></span>
+                      @if (e.teamCount > 1) {
+                        <span class="muted">{{ ordinal(e.rank) }} of {{ e.teamCount }} teams</span>
+                      } @else {
+                        <span class="muted">The only team in so far</span>
+                      }
+                    </div>
+                  </div>
+                } @else if (!t.isActive) {
+                  <p class="small muted ch-note">Archived teams can't enter challenges.</p>
+                } @else if (canEnter()) {
+                  <div class="ch-actions">
+                    @if (isChallengeFull(c)) {
+                      <span class="small muted">This challenge is full.</span>
+                    } @else {
+                      <button type="button" class="btn btn-sm btn-primary" [disabled]="entering() !== null" (click)="enterChallenge(c)">
+                        {{ entering() === c.id ? 'Entering…' : 'Enter ' + t.name }}
+                      </button>
+                      <span class="small muted">Points members earn after entering count.</span>
+                    }
+                  </div>
+                } @else if (me()) {
+                  <p class="small muted ch-note">Not entered yet. Ask your team's leader or co-leader to enter it.</p>
+                } @else {
+                  <p class="small muted ch-note">This team hasn't entered yet.</p>
+                }
+
+                @if (challengeError(); as err) {
+                  @if (err.id === c.id) { <div class="alert alert-error small" role="alert">{{ err.message }}</div> }
+                }
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="muted small ch-empty">No team challenges are running right now. A new one starts every Monday.</p>
+        }
+
+        @if (past().length) {
+          <details class="past">
+            <summary>
+              Past challenges <span class="muted">· {{ pastCompleted() }} of {{ past().length }} completed</span>
+            </summary>
+            <ul class="past-list" role="list">
+              @for (e of past(); track e.challengeId) {
+                <li>
+                  <div class="who">
+                    <strong>{{ e.challengeTitle }}</strong>
+                    <span class="small muted">
+                      {{ when(e.startDate) | date: 'd MMM' : 'UTC' }} – {{ when(e.endDate) | date: 'd MMM y' : 'UTC' }}
+                      · {{ e.totalPoints | number }} / {{ e.targetPoints | number }} pts
+                      @if (e.teamCount > 1) { · {{ ordinal(e.rank) }} of {{ e.teamCount }} }
+                    </span>
+                  </div>
+                  <span class="badge" [class.badge-success]="e.status === 'Completed'">{{ statusLabel(e.status) }}</span>
+                </li>
+              }
+            </ul>
+          </details>
+        }
+      }
+    </section>
+
     <!-- Members -->
     <section class="card" aria-labelledby="members-title">
       <div class="row members-head">

@@ -1,21 +1,45 @@
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { httpResource } from '@angular/common/http';
-import { Component, computed, inject, input, signal } from '@angular/core';
+import { Component, DestroyRef, computed, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { ApiService } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
 import { errorMessage } from '../../core/errors';
-import { Team, TeamForm as TeamFormValue, TeamMember, TeamRole } from '../../core/models';
-import { parseUtc } from '../../core/time';
+import {
+  ChallengeStatus,
+  Team,
+  TeamChallengeEntry,
+  TeamForm as TeamFormValue,
+  TeamMember,
+  TeamRole,
+  WeeklyChallenge,
+} from '../../core/models';
+import { parseUtc, timeLeftText } from '../../core/time';
 import { ApiError } from '../../shared/api-error';
 import { Icon } from '../../shared/icon';
 import { TeamForm } from './team-form';
 import { ROLE_LABELS, initialOf } from './teams.shared';
 
+/** A running or upcoming team challenge, with this team's entry when it is in. */
+interface OpenTeamChallenge {
+  challenge: WeeklyChallenge;
+  entry: TeamChallengeEntry | null;
+}
+
+const CHALLENGE_STATUS: Record<ChallengeStatus, string> = {
+  Joined: 'Entered',
+  InProgress: 'In progress',
+  Completed: 'Completed',
+  Failed: 'Not finished',
+};
+
 /** An inline "are you sure?" step: leaving, archiving, removing a member or handing over leadership. */
 type Confirm = { kind: 'leave' } | { kind: 'archive' } | { kind: 'remove'; member: TeamMember } | { kind: 'handover'; member: TeamMember };
 
-/** One team: its members and points, joining/leaving, and the leader's tools (edit, roles, remove, archive). */
+/**
+ * One team: its members and points, joining/leaving, the leader's tools (edit, roles, remove, archive)
+ * and the team's challenges (progress in running ones, entering them, past results).
+ */
 @Component({
   selector: 'app-team-detail',
   imports: [DatePipe, DecimalPipe, RouterLink, ApiError, Icon, TeamForm],
@@ -58,6 +82,49 @@ export class TeamDetail {
     this.members.hasValue() ? Math.max(0, ...this.members.value().map((m) => m.contributedPoints)) : 0,
   );
 
+  /** Open challenges (team ones are picked out below) and this team's challenge entries. */
+  protected readonly openChallenges = httpResource<WeeklyChallenge[]>(() => this.api.url('/api/challenges'));
+  protected readonly entries = httpResource<TeamChallengeEntry[]>(() =>
+    this.api.url(`/api/teams/${encodeURIComponent(this.id())}/challenges`),
+  );
+
+  /** Ticks every minute so "2 days left" stays current. */
+  protected readonly now = signal(Date.now());
+
+  /**
+   * Running and upcoming team challenges, each with this team's entry if it is in:
+   * entered ones first, then by start, then the one ending soonest.
+   */
+  protected readonly running = computed<OpenTeamChallenge[]>(() => {
+    if (!this.openChallenges.hasValue()) return [];
+    const byId = new Map((this.entries.hasValue() ? this.entries.value() : []).map((e) => [e.challengeId, e]));
+    return this.openChallenges
+      .value()
+      .filter((c) => c.isTeamChallenge)
+      .map((challenge) => ({ challenge, entry: byId.get(challenge.id) ?? null }))
+      .sort(
+        (a, b) =>
+          Number(!a.entry) - Number(!b.entry) ||
+          parseUtc(a.challenge.startDate) - parseUtc(b.challenge.startDate) ||
+          parseUtc(a.challenge.endDate) - parseUtc(b.challenge.endDate),
+      );
+  });
+
+  /** Entries in challenges that are no longer open, newest first (the API already sorts them). */
+  protected readonly past = computed<TeamChallengeEntry[]>(() => {
+    if (!this.entries.hasValue()) return [];
+    const open = new Set(this.running().map((r) => r.challenge.id));
+    return this.entries.value().filter((e) => !open.has(e.challengeId));
+  });
+
+  protected readonly pastCompleted = computed(() => this.past().filter((e) => e.status === 'Completed').length);
+
+  /** Leaders and co-leaders can enter the team (same rule as the API). */
+  protected readonly canEnter = computed(() => this.myRole() === 'Leader' || this.myRole() === 'CoLeader');
+
+  protected readonly entering = signal<number | null>(null);
+  protected readonly challengeError = signal<{ id: number; message: string } | null>(null);
+
   protected readonly editing = signal(false);
   /** The member whose management actions are open. */
   protected readonly managing = signal<string | null>(null);
@@ -68,6 +135,56 @@ export class TeamDetail {
 
   protected readonly roleLabels = ROLE_LABELS;
   protected readonly initial = initialOf;
+
+  constructor() {
+    const timer = setInterval(() => this.now.set(Date.now()), 60_000);
+    inject(DestroyRef).onDestroy(() => clearInterval(timer));
+  }
+
+  protected statusLabel(status: ChallengeStatus): string {
+    return CHALLENGE_STATUS[status] ?? status;
+  }
+
+  protected timeLeft(c: WeeklyChallenge): string {
+    return timeLeftText(c.startDate, c.endDate, this.now());
+  }
+
+  protected hasStarted(c: WeeklyChallenge): boolean {
+    return parseUtc(c.startDate) <= this.now();
+  }
+
+  protected isChallengeFull(c: WeeklyChallenge): boolean {
+    return c.maxParticipants !== null && c.participantCount >= c.maxParticipants;
+  }
+
+  /** Progress toward the points target, 0–100 (team challenges only count points). */
+  protected challengeShare(target: number, e: TeamChallengeEntry): number {
+    if (target <= 0) return e.status === 'Completed' ? 100 : 0;
+    return Math.min(100, (e.totalPoints / target) * 100);
+  }
+
+  /** "1st", "2nd", "3rd", "11th". */
+  protected ordinal(n: number): string {
+    const tens = n % 100;
+    if (tens >= 11 && tens <= 13) return `${n}th`;
+    return `${n}${['th', 'st', 'nd', 'rd'][n % 10] ?? 'th'}`;
+  }
+
+  protected async enterChallenge(c: WeeklyChallenge): Promise<void> {
+    if (this.entering() !== null) return;
+    this.entering.set(c.id);
+    this.challengeError.set(null);
+    try {
+      await this.api.post<void>(`/api/challenges/${c.id}/teams/${this.id()}/join`);
+    } catch (err) {
+      // 409 means the team is already in (another leader entered it): just refresh.
+      if ((err as { status?: number }).status !== 409) this.challengeError.set({ id: c.id, message: errorMessage(err) });
+    } finally {
+      this.entering.set(null);
+      this.entries.reload();
+      this.openChallenges.reload();
+    }
+  }
 
   protected avatar(url: string | null): string | null {
     return this.api.asset(url);

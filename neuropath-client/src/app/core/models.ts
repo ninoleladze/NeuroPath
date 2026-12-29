@@ -697,6 +697,23 @@ export interface TeamChallengeStanding {
   completedAt: string | null;
 }
 
+/** One team's entry in a team challenge, for the team page (GET /api/teams/{id}/challenges). */
+export interface TeamChallengeEntry {
+  challengeId: number;
+  challengeTitle: string;
+  startDate: string;
+  endDate: string;
+  targetPoints: number;
+  bonusPoints: number;
+  totalPoints: number;
+  status: ChallengeStatus;
+  joinedAt: string;
+  completedAt: string | null;
+  /** Place among the active teams in that challenge (tied teams share a place). */
+  rank: number;
+  teamCount: number;
+}
+
 /** A team challenge entry of one of your teams (GET /api/challenges/mine/teams). */
 export interface MyTeamChallenge {
   challengeId: number;

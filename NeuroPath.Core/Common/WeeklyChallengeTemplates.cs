@@ -4,8 +4,9 @@ using NeuroPath.Core.Models.Domain.Challenges;
 namespace NeuroPath.Core.Common;
 
 /// <summary>
-/// The individual challenge that is created automatically for every week (Monday 00:00 to Sunday 23:59:59 UTC)
-/// when no admin-made one covers that week. The template rotates by ISO week number, so consecutive weeks differ.
+/// The challenges that are created automatically for every week (Monday 00:00 to Sunday 23:59:59 UTC):
+/// one individual and one team challenge, each only when no challenge of that kind (admin-made or not) covers that week.
+/// The templates rotate by ISO week number, so consecutive weeks differ.
 /// </summary>
 public static class WeeklyChallengeTemplates
 {
@@ -27,6 +28,23 @@ public static class WeeklyChallengeTemplates
             Games: 8, Points: 400, Accuracy: 80m, BonusPoints: 200),
     };
 
+    /// <summary>
+    /// Team challenges only have a points target: every point a member earns after the team entered counts.
+    /// The bonus goes to the team's points.
+    /// </summary>
+    public static readonly IReadOnlyList<Template> Teams = new[]
+    {
+        new Template("Team Sprint",
+            "Earn 2,000 points together this week. Every game and quiz a member finishes after your team enters counts.",
+            Games: 0, Points: 2000, Accuracy: null, BonusPoints: 300),
+        new Template("All Hands",
+            "Get everyone playing: reach 3,000 team points before Sunday night. Bigger teams get there faster, small teams earn more each.",
+            Games: 0, Points: 3000, Accuracy: null, BonusPoints: 400),
+        new Template("Brain Trust",
+            "Pool your training: 2,500 team points by Sunday night. Harder levels and quizzes add up quickly.",
+            Games: 0, Points: 2500, Accuracy: null, BonusPoints: 350),
+    };
+
     /// <summary>Monday 00:00 UTC of the week that contains <paramref name="utcNow"/>.</summary>
     public static DateTime WeekStart(DateTime utcNow)
     {
@@ -37,10 +55,14 @@ public static class WeeklyChallengeTemplates
 
     public static Template ForWeek(DateTime weekStart) => All[ISOWeek.GetWeekOfYear(weekStart) % All.Count];
 
-    public static WeeklyChallenge Create(DateTime utcNow)
+    public static Template TeamForWeek(DateTime weekStart) => Teams[ISOWeek.GetWeekOfYear(weekStart) % Teams.Count];
+
+    public static WeeklyChallenge Create(DateTime utcNow) => Build(WeekStart(utcNow), ForWeek(WeekStart(utcNow)), isTeam: false);
+
+    public static WeeklyChallenge CreateTeam(DateTime utcNow) => Build(WeekStart(utcNow), TeamForWeek(WeekStart(utcNow)), isTeam: true);
+
+    private static WeeklyChallenge Build(DateTime start, Template template, bool isTeam)
     {
-        var start = WeekStart(utcNow);
-        var template = ForWeek(start);
         return new WeeklyChallenge
         {
             Title = template.Title,
@@ -52,7 +74,7 @@ public static class WeeklyChallengeTemplates
             TargetAccuracy = template.Accuracy,
             BonusPoints = template.BonusPoints,
             IsActive = true,
-            IsTeamChallenge = false
+            IsTeamChallenge = isTeam
         };
     }
 }

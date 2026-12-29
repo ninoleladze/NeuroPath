@@ -21,4 +21,6 @@ public interface IWeeklyChallengeService
     Task<List<TeamChallengeStandingDto>> GetTeamStandingsAsync(int challengeId);
     /// <summary>Team challenge entries of every active team the user belongs to, newest challenge first.</summary>
     Task<List<MyTeamChallengeDto>> GetMyTeamEntriesAsync(string userId);
+    /// <summary>Every challenge entry of one team (last 30, newest challenge first), with its place in each challenge.</summary>
+    Task<List<TeamChallengeEntryDto>> GetTeamEntriesAsync(int teamId);
 }

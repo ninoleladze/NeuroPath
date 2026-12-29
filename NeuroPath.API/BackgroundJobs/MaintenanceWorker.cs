@@ -44,6 +44,7 @@ public sealed class MaintenanceWorker : BackgroundService
     {
         await RunStepAsync("close finished challenges", (m, ct) => m.CloseFinishedChallengesAsync(ct), stoppingToken);
         await RunStepAsync("create this week's challenge", (m, ct) => m.EnsureWeeklyChallengeAsync(null, ct), stoppingToken);
+        await RunStepAsync("create this week's team challenge", (m, ct) => m.EnsureWeeklyTeamChallengeAsync(null, ct), stoppingToken);
         await RunStepAsync("refresh leaderboards", async (m, ct) => { await m.RefreshLeaderboardsAsync(ct); return 0; }, stoppingToken);
         await RunStepAsync("take progress snapshots", (m, ct) => m.TakeDueSnapshotsAsync(ct), stoppingToken);
         await RunStepAsync("purge expired tokens", (m, ct) => m.PurgeExpiredTokensAsync(ct), stoppingToken);

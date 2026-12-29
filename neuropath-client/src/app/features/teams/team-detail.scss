@@ -180,7 +180,77 @@ h2 {
   p { margin: 0; }
 }
 
+/* ---------- Challenges ---------- */
+.challenges { margin-bottom: 16px; }
+.ch-list {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.ch {
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  &.done { border-color: color-mix(in srgb, var(--primary) 35%, transparent); }
+  .alert { margin: 10px 0 0; }
+}
+.ch-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  .badge { display: inline-flex; align-items: center; gap: 4px; }
+}
+.ch-title { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.ch-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-top: 4px;
+  span { display: inline-flex; align-items: center; gap: 5px; }
+}
+.ch-progress {
+  margin-top: 10px;
+  .progress { background: var(--border); }
+}
+.ch-numbers { margin-top: 6px; }
+.ch-note { margin: 8px 0 0; }
+.ch-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 10px;
+}
+.ch-empty { margin: 4px 0 0; }
+.past {
+  margin-top: 14px;
+  summary {
+    cursor: pointer;
+    font-weight: 600;
+    padding: 6px 0;
+    min-height: 32px;
+  }
+}
+.past-list {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 0;
+    border-top: 1px solid var(--border);
+  }
+  .who strong { white-space: normal; }
+}
+
 @media (max-width: 520px) {
+  .ch { padding: 10px 12px; }
+  .ch-actions .btn { flex: 1 1 100%; }
   .crest { width: 52px; height: 52px; font-size: 1.3rem; border-radius: 14px; }
   .head-title h1 { font-size: 1.35rem; }
   .stats { gap: 8px; }

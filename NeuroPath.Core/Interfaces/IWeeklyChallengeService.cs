@@ -17,4 +17,8 @@ public interface IWeeklyChallengeService
     Task<bool> JoinAsync(int challengeId, string userId);
     Task<bool> JoinAsTeamAsync(int challengeId, int teamId, string requestingUserId);
     Task<List<ChallengeLeaderboardEntryDto>> GetLeaderboardAsync(int challengeId);
+    /// <summary>Teams entered in a team challenge, best first (top 50, archived teams hidden).</summary>
+    Task<List<TeamChallengeStandingDto>> GetTeamStandingsAsync(int challengeId);
+    /// <summary>Team challenge entries of every active team the user belongs to, newest challenge first.</summary>
+    Task<List<MyTeamChallengeDto>> GetMyTeamEntriesAsync(string userId);
 }

@@ -33,9 +33,11 @@
       <ul class="challenges" role="list">
         @for (c of list; track c.id) {
           @let p = progress(c);
-          <li class="card challenge" [class.selected]="isSelected(c) && list.length > 1" [class.done]="p?.status === 'Completed'">
+          @let entries = c.isTeamChallenge ? teamsIn(c) : [];
+          @let teamDone = isTeamDone(c);
+          <li class="card challenge" [class.selected]="isSelected(c) && list.length > 1" [class.done]="p?.status === 'Completed' || teamDone">
             <div class="top">
-              <span class="medal" aria-hidden="true"><app-icon [name]="p?.status === 'Completed' ? 'trophy' : 'target'" [size]="22" /></span>
+              <span class="medal" aria-hidden="true"><app-icon [name]="p?.status === 'Completed' || teamDone ? 'trophy' : 'target'" [size]="22" /></span>
               <div class="title">
                 <h2>{{ c.title }}</h2>
                 <div class="row tight wrap">
@@ -43,7 +45,7 @@
                   @if (p) {
                     <span class="badge" [class.badge-success]="p.status === 'Completed'" [class.badge-primary]="p.status !== 'Completed'">{{ statusLabel(p.status) }}</span>
                   }
-                  <span class="badge badge-warning">+{{ c.bonusPoints | number }} bonus</span>
+                  <span class="badge badge-warning">+{{ c.bonusPoints | number }} {{ c.isTeamChallenge ? 'team bonus' : 'bonus' }}</span>
                 </div>
               </div>
             </div>
@@ -59,31 +61,89 @@
               <span [style.width.%]="elapsed(c)"></span>
             </div>
 
-            <ul class="targets" role="list" [attr.aria-label]="p ? 'Your progress' : 'Targets'">
-              @for (t of targets(c, p); track t.label) {
-                <li [class.met]="p && t.met">
-                  <div class="row tight">
-                    <span class="small">{{ t.label }}</span>
-                    <span class="spacer"></span>
-                    @if (p) {
-                      <span class="mono small">{{ t.current | number }}{{ t.unit === '%' ? '%' : '' }} / {{ t.required | number }}{{ t.unit === '%' ? '%' : '' }}</span>
-                      @if (t.met) { <app-icon name="check" [size]="15" /> }
-                    } @else {
-                      <span class="mono small">{{ t.unit === '%' ? t.required + '%+' : (t.required | number) + ' ' + t.unit }}</span>
+            @if (c.isTeamChallenge) {
+              <div class="targets team-targets">
+                <div class="row tight">
+                  <span class="small">Team points</span>
+                  <span class="spacer"></span>
+                  <span class="mono small">{{ c.targetPoints > 0 ? (c.targetPoints | number) + ' points' : 'Any points' }}</span>
+                </div>
+                <p class="small muted note">Every point a member earns after the team is entered counts.</p>
+                @if (entries.length) {
+                  <ul class="my-teams" role="list" aria-label="Your teams in this challenge">
+                    @for (e of entries; track e.teamId) {
+                      <li [class.met]="e.status === 'Completed'">
+                        <div class="row tight">
+                          <a class="small team-link" [routerLink]="['/teams', e.teamId]">{{ e.teamName }}</a>
+                          <span class="spacer"></span>
+                          <span class="mono small">{{ e.totalPoints | number }}@if (c.targetPoints > 0) { / {{ c.targetPoints | number }} }</span>
+                          @if (e.status === 'Completed') { <app-icon name="check" [size]="15" /> }
+                        </div>
+                        <div class="progress" role="progressbar" [attr.aria-label]="e.teamName + ': ' + e.totalPoints + ' of ' + c.targetPoints + ' points'" aria-valuemin="0" [attr.aria-valuemax]="c.targetPoints" [attr.aria-valuenow]="e.totalPoints">
+                          <span [style.width.%]="teamShare(c, e)"></span>
+                        </div>
+                      </li>
                     }
-                  </div>
-                  @if (p) {
-                    <div class="progress" role="progressbar" [attr.aria-label]="t.label + ': ' + t.current + ' of ' + t.required" aria-valuemin="0" [attr.aria-valuemax]="t.required" [attr.aria-valuenow]="t.current">
-                      <span [style.width.%]="share(t)"></span>
+                  </ul>
+                }
+              </div>
+            } @else {
+              <ul class="targets" role="list" [attr.aria-label]="p ? 'Your progress' : 'Targets'">
+                @for (t of targets(c, p); track t.label) {
+                  <li [class.met]="p && t.met">
+                    <div class="row tight">
+                      <span class="small">{{ t.label }}</span>
+                      <span class="spacer"></span>
+                      @if (p) {
+                        <span class="mono small">{{ t.current | number }}{{ t.unit === '%' ? '%' : '' }} / {{ t.required | number }}{{ t.unit === '%' ? '%' : '' }}</span>
+                        @if (t.met) { <app-icon name="check" [size]="15" /> }
+                      } @else {
+                        <span class="mono small">{{ t.unit === '%' ? t.required + '%+' : (t.required | number) + ' ' + t.unit }}</span>
+                      }
                     </div>
-                  }
-                </li>
-              }
-            </ul>
+                    @if (p) {
+                      <div class="progress" role="progressbar" [attr.aria-label]="t.label + ': ' + t.current + ' of ' + t.required" aria-valuemin="0" [attr.aria-valuemax]="t.required" [attr.aria-valuenow]="t.current">
+                        <span [style.width.%]="share(t)"></span>
+                      </div>
+                    }
+                  </li>
+                }
+              </ul>
+            }
 
             <div class="actions">
               @if (c.isTeamChallenge) {
-                <span class="muted small"><a routerLink="/teams">Teams</a> are entered by their leader or co-leader.</span>
+                @if (!auth.isLoggedIn()) {
+                  <a class="btn btn-primary btn-sm" routerLink="/login" [queryParams]="{ returnUrl: '/challenges' }">Log in to enter your team</a>
+                } @else if ((myTeams.isLoading() && !myTeams.hasValue()) || (teamEntries.isLoading() && !teamEntries.hasValue())) {
+                  <span class="skeleton btn-skeleton"></span>
+                } @else {
+                  @let options = enterable(c);
+                  @if (options.length && !isFull(c)) {
+                    @if (options.length > 1) {
+                      <label class="sr-only" [attr.for]="'team-' + c.id">Team to enter</label>
+                      <select class="input team-select" [id]="'team-' + c.id" [value]="chosenTeam(c)" (change)="chooseTeam(c, $any($event.target).value)">
+                        @for (t of options; track t.id) {
+                          <option [value]="t.id">{{ t.name }}</option>
+                        }
+                      </select>
+                    }
+                    <button type="button" class="btn btn-primary btn-sm" [disabled]="joining() !== null" (click)="enterTeam(c)">
+                      {{ joining() === c.id ? 'Entering…' : (entries.length ? 'Also enter ' : 'Enter ') + (options.length > 1 ? 'team' : chosenTeamName(c)) }}
+                    </button>
+                  } @else if (teamDone) {
+                    <span class="done-note"><app-icon name="check" [size]="16" /> Done — +{{ c.bonusPoints | number }} team points added.</span>
+                  } @else if (entries.length) {
+                    <a routerLink="/games" class="btn btn-primary btn-sm">Keep going <app-icon name="arrow" [size]="14" /></a>
+                  } @else if (isFull(c)) {
+                    <span class="muted small">This challenge is full.</span>
+                  } @else if (myTeams.hasValue() && !myTeams.value().length) {
+                    <a routerLink="/teams" class="btn btn-sm">Find a team</a>
+                    <span class="muted small">Join or create a team to take part.</span>
+                  } @else {
+                    <span class="muted small">Ask your team's leader or co-leader to enter the team.</span>
+                  }
+                }
               } @else if (!auth.isLoggedIn()) {
                 <a class="btn btn-primary btn-sm" routerLink="/login" [queryParams]="{ returnUrl: '/challenges' }">Log in to join</a>
               } @else if (mine.isLoading() && !mine.hasValue()) {
@@ -102,7 +162,7 @@
               } @else {
                 <a routerLink="/games" class="btn btn-primary btn-sm">Keep going <app-icon name="arrow" [size]="14" /></a>
               }
-              @if (!c.isTeamChallenge && list.length > 1 && !isSelected(c)) {
+              @if (list.length > 1 && !isSelected(c)) {
                 <button type="button" class="btn btn-sm btn-ghost" (click)="pick(c)">Show leaderboard</button>
               }
             </div>
@@ -118,10 +178,34 @@
           <div class="row board-head">
             <h2 id="board-title">Leaderboard <span class="muted">· {{ s.title }}</span></h2>
             <span class="spacer"></span>
-            <span class="muted small">Top 50 by points</span>
+            <span class="muted small">{{ s.isTeamChallenge ? 'Teams' : 'Top 50' }} by points</span>
           </div>
 
-          @if (board.error()) {
+          @if (s.isTeamChallenge) {
+            @if (teamBoard.error()) {
+              <app-api-error [error]="teamBoard.error()" (retry)="teamBoard.reload()" />
+            } @else if (teamBoard.isLoading() && !teamBoard.hasValue()) {
+              @for (i of [1, 2, 3]; track i) { <div class="skeleton row-skeleton"></div> }
+            } @else if (teamBoard.hasValue()) {
+              @if (teamBoard.value().length) {
+                <ol class="rows" role="list">
+                  @for (r of teamBoard.value(); track r.teamId) {
+                    <li [class.me]="isMyTeam(r)" [class.podium]="r.rank <= 3">
+                      <span class="rank mono">{{ r.rank }}</span>
+                      <a class="name" [routerLink]="['/teams', r.teamId]">{{ r.teamName }}@if (isMyTeam(r)) { <span class="you">your team</span> }</a>
+                      <span class="games small muted">{{ r.memberCount }} {{ r.memberCount === 1 ? 'member' : 'members' }}</span>
+                      <span class="pts mono">{{ r.totalPoints | number }}</span>
+                      <span class="state" [attr.aria-label]="statusLabel(r.status)" [attr.title]="statusLabel(r.status)">
+                        @if (r.status === 'Completed') { <app-icon name="check" [size]="16" /> }
+                      </span>
+                    </li>
+                  }
+                </ol>
+              } @else {
+                <p class="empty-board muted">No team has entered yet.</p>
+              }
+            }
+          } @else if (board.error()) {
             <app-api-error [error]="board.error()" (retry)="board.reload()" />
           } @else if (board.isLoading() && !board.hasValue()) {
             @for (i of [1, 2, 3]; track i) { <div class="skeleton row-skeleton"></div> }
@@ -157,13 +241,13 @@
         <span class="muted small">{{ completedCount() }} completed</span>
       </div>
       <ul role="list">
-        @for (h of history(); track h.challenge.id) {
+        @for (h of history(); track h.key) {
           <li class="card past">
             <div class="past-main">
-              <strong>{{ h.challenge.title }}</strong>
-              <span class="small muted">{{ h.challenge.startDate | date: 'd MMM' : 'UTC' }} – {{ h.challenge.endDate | date: 'd MMM y' : 'UTC' }}</span>
+              <strong>{{ h.title }}</strong>
+              <span class="small muted">{{ h.startDate | date: 'd MMM' : 'UTC' }} – {{ h.endDate | date: 'd MMM y' : 'UTC' }}@if (h.team) { · Team {{ h.team }} }</span>
             </div>
-            <span class="small mono">{{ h.completedExercises }} games · {{ h.earnedPoints | number }} pts</span>
+            <span class="small mono">{{ h.detail }}</span>
             <span class="badge" [class.badge-success]="h.status === 'Completed'" [class.badge-danger]="h.status === 'Failed'">{{ statusLabel(h.status) }}</span>
           </li>
         }
@@ -173,5 +257,7 @@
 
   @if (mine.error()) {
     <app-api-error [error]="mine.error()" (retry)="mine.reload()" />
+  } @else if (teamEntries.error()) {
+    <app-api-error [error]="teamEntries.error()" (retry)="teamEntries.reload()" />
   }
 </div>

@@ -189,6 +189,64 @@ public class WeeklyChallengeService : IWeeklyChallengeService
         }).ToList();
     }
 
+    public async Task<List<TeamChallengeStandingDto>> GetTeamStandingsAsync(int challengeId)
+    {
+        var rows = await _db.TeamChallengeEntries.AsNoTracking()
+            .Where(e => e.WeeklyChallengeId == challengeId && e.Team.IsActive)
+            .OrderByDescending(e => e.TotalPoints).ThenBy(e => e.CompletedAt ?? DateTime.MaxValue).ThenBy(e => e.JoinedAt)
+            .Take(50)
+            .Select(e => new
+            {
+                e.TeamId, e.Team.Name, MemberCount = e.Team.TeamMembers.Count,
+                e.TotalPoints, e.Status, e.JoinedAt, e.CompletedAt
+            })
+            .ToListAsync();
+
+        return rows.Select((r, i) => new TeamChallengeStandingDto
+        {
+            Rank = i + 1,
+            TeamId = r.TeamId,
+            TeamName = r.Name,
+            MemberCount = r.MemberCount,
+            TotalPoints = r.TotalPoints,
+            Status = r.Status.ToString(),
+            JoinedAt = r.JoinedAt,
+            CompletedAt = r.CompletedAt
+        }).ToList();
+    }
+
+    public async Task<List<MyTeamChallengeDto>> GetMyTeamEntriesAsync(string userId)
+    {
+        // A plain join (not SelectMany over a navigation) so it translates without APPLY on every provider.
+        var rows = await _db.TeamChallengeEntries.AsNoTracking()
+            .Join(_db.TeamMembers.Where(m => m.UserId == userId && m.Team.IsActive),
+                e => e.TeamId, m => m.TeamId,
+                (e, m) => new
+                {
+                    e.WeeklyChallengeId, e.TeamId, TeamName = m.Team.Name, m.Role,
+                    e.TotalPoints, e.Status, e.JoinedAt, e.CompletedAt,
+                    e.WeeklyChallenge.Title, e.WeeklyChallenge.StartDate, e.WeeklyChallenge.EndDate
+                })
+            .OrderByDescending(r => r.EndDate).ThenBy(r => r.TeamName)
+            .Take(50)
+            .ToListAsync();
+
+        return rows.Select(r => new MyTeamChallengeDto
+        {
+            ChallengeId = r.WeeklyChallengeId,
+            ChallengeTitle = r.Title,
+            StartDate = r.StartDate,
+            EndDate = r.EndDate,
+            TeamId = r.TeamId,
+            TeamName = r.TeamName,
+            MyRole = r.Role,
+            TotalPoints = r.TotalPoints,
+            Status = r.Status.ToString(),
+            JoinedAt = r.JoinedAt,
+            CompletedAt = r.CompletedAt
+        }).ToList();
+    }
+
     private async Task<WeeklyChallenge> LoadJoinableAsync(int challengeId)
     {
         var challenge = await _db.WeeklyChallenges.AsNoTracking().FirstOrDefaultAsync(c => c.Id == challengeId)

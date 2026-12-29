@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using NeuroPath.Core.Enums;
 using NeuroPath.Core.Models.Domain.Challenges;
+using NeuroPath.Core.Models.Domain.Social;
 using NeuroPath.Core.Services;
 using NeuroPath.Tests.Infrastructure;
 
@@ -155,5 +156,51 @@ public class ProgressionServiceTests : IDisposable
         Assert.Contains("150 bonus points", notification.Message);
         Assert.Equal(ChallengeStatus.Completed, (await check.UserChallenges.SingleAsync()).Status);
         Assert.Equal(150, (await check.Users.SingleAsync()).TotalPoints);
+    }
+
+    [Fact]
+    public async Task TeamChallengeProgress_ReachingTheTarget_AddsBonusToTeamAndNotifiesEveryMemberOnce()
+    {
+        await TestData.AddUserAsync(_database.Context, "leader");
+        await TestData.AddUserAsync(_database.Context, "mate");
+        await TestData.AddUserAsync(_database.Context, "outsider");
+        var team = new Team { Name = "Night Owls", CreatedByUserId = "leader" };
+        team.TeamMembers.Add(new TeamMember { UserId = "leader", Role = TeamRole.Leader });
+        team.TeamMembers.Add(new TeamMember { UserId = "mate", Role = TeamRole.Member });
+        var challenge = new WeeklyChallenge
+        {
+            Title = "Team Sprint", Description = "Earn 100 points together", StartDate = DateTime.UtcNow.AddDays(-1), EndDate = DateTime.UtcNow.AddDays(5),
+            TargetPoints = 100, BonusPoints = 80, IsTeamChallenge = true
+        };
+        _database.Context.AddRange(team, challenge);
+        await _database.Context.SaveChangesAsync();
+        _database.Context.TeamChallengeEntries.Add(new TeamChallengeEntry { TeamId = team.Id, WeeklyChallengeId = challenge.Id });
+        await _database.Context.SaveChangesAsync();
+        var service = new ProgressionService(_database.Context);
+
+        await service.ApplyChallengeProgressAsync("leader", 60, countsAsExercise: true, accuracy: 90m);
+        await _database.Context.SaveChangesAsync();
+        Assert.Equal(0, await _database.Context.Notifications.CountAsync());
+
+        await service.ApplyChallengeProgressAsync("mate", 50, countsAsExercise: true, accuracy: 90m);
+        await _database.Context.SaveChangesAsync();
+        await service.ApplyChallengeProgressAsync("leader", 10, countsAsExercise: true, accuracy: 90m);
+        await _database.Context.SaveChangesAsync();
+
+        await using var check = _database.NewContext();
+        var notifications = await check.Notifications.OrderBy(n => n.UserId).ToListAsync();
+        Assert.Equal(new[] { "leader", "mate" }, notifications.Select(n => n.UserId));
+        Assert.All(notifications, n =>
+        {
+            Assert.Equal(NotificationType.ChallengeCompleted, n.Type);
+            Assert.Equal(challenge.Id, n.ReferenceId);
+            Assert.Contains("80 bonus team points", n.Message);
+        });
+        var entry = await check.TeamChallengeEntries.SingleAsync();
+        Assert.Equal(ChallengeStatus.Completed, entry.Status);
+        Assert.Equal(110, entry.TotalPoints);
+        Assert.NotNull(entry.CompletedAt);
+        // 60 + 50 + 10 earned by members, plus the 80-point bonus once.
+        Assert.Equal(200, (await check.Teams.SingleAsync()).TotalPoints);
     }
 }

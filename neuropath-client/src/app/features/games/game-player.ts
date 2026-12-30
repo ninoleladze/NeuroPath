@@ -1,5 +1,6 @@
 import { Component, DestroyRef, computed, inject, input, output, signal } from '@angular/core';
 import { Icon } from '../../shared/icon';
+import { FocusMode } from '../../core/focus-mode';
 import { ColorClash } from './color-clash';
 import { DigitSpan } from './digit-span';
 import { GameState } from './game-state';
@@ -28,7 +29,19 @@ import { EmotionMatch, WordLink } from './choice-games';
         <div class="gp-stat"><span>Accuracy</span><strong>{{ state.accuracy() }}%</strong></div>
         <div class="gp-stat"><span>Streak</span><strong>{{ state.streak() }}</strong></div>
         <div class="gp-time" [class.low]="secondsLeft() <= 10">{{ secondsLeft() }}<small>s</small></div>
-        <button type="button" class="gp-quit" (click)="quit.emit()" aria-label="Quit game"><app-icon name="x" [size]="16" /></button>
+        @if (focus.canFullscreen) {
+          <button
+            type="button"
+            class="gp-btn"
+            (click)="focus.toggleFullscreen()"
+            [attr.aria-label]="focus.fullscreen() ? 'Exit full screen' : 'Full screen'"
+            [attr.aria-pressed]="focus.fullscreen()"
+            [title]="focus.fullscreen() ? 'Exit full screen' : 'Full screen'"
+          >
+            <app-icon [name]="focus.fullscreen() ? 'minimize' : 'maximize'" [size]="16" />
+          </button>
+        }
+        <button type="button" class="gp-btn gp-quit" (click)="quit.emit()" aria-label="Quit game" title="Quit game"><app-icon name="x" [size]="16" /></button>
       </div>
       <div class="gp-bar"><span [style.width.%]="percentLeft()"></span></div>
 
@@ -80,8 +93,10 @@ import { EmotionMatch, WordLink } from './choice-games';
     .gp-time { margin-left: auto; display: flex; align-items: center; padding: 0 16px; font-family: var(--mono); font-size: 1.6rem; font-weight: 500; font-variant-numeric: tabular-nums; }
     .gp-time small { font-size: 0.9rem; color: var(--text-muted); margin-left: 2px; }
     .gp-time.low { color: var(--danger); animation: pulse 1s infinite; }
-    .gp-quit { display: grid; place-items: center; width: 48px; border: 0; border-left: 1px solid var(--border); background: transparent; color: var(--text-muted); cursor: pointer; }
-    .gp-quit:hover { color: var(--danger); background: var(--surface-2); }
+    .gp-btn { display: grid; place-items: center; width: 48px; border: 0; border-left: 1px solid var(--border); background: transparent; color: var(--text-muted); cursor: pointer; }
+    .gp-btn:hover { color: var(--text); background: var(--surface-2); }
+    .gp-btn:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+    .gp-quit:hover { color: var(--danger); }
     .gp-bar { height: 3px; border-radius: 99px; background: var(--surface-2); overflow: hidden; margin: 10px 0 8px; }
     .gp-bar span { display: block; height: 100%; background: var(--primary); transition: width 0.25s linear; }
     .gp-board { position: relative; min-height: 360px; padding: 16px 0 4px; display: flex; flex-direction: column; justify-content: center; }
@@ -93,17 +108,31 @@ import { EmotionMatch, WordLink } from './choice-games';
       .gp-stat { min-width: 0; padding: 6px 10px; }
       .gp-stat strong { font-size: 1rem; }
       .gp-time { font-size: 1.2rem; padding: 0 10px; }
-      .gp-quit { width: 44px; }
+      .gp-btn { width: 44px; }
     }
     @media (max-width: 380px) {
       .gp-stat { padding: 6px 8px; }
       .gp-stat span { font-size: 0.6rem; letter-spacing: 0.04em; }
       .gp-time { padding: 0 8px; }
+      .gp-btn { width: 40px; }
     }
     /* Phones held sideways: no empty space to scroll past. */
     @media (max-height: 520px) {
       .gp-board { min-height: 0; padding-top: 8px; }
       .gp-bar { margin: 6px 0 4px; }
+    }
+    /* Sideways with room to spare in width: the score panel moves to a narrow column on the left,
+       so the board gets the full height of the screen. */
+    @media (max-height: 520px) and (orientation: landscape) and (min-width: 560px) {
+      .gp { display: grid; grid-template-columns: 104px minmax(0, 1fr); grid-template-rows: auto 1fr; column-gap: 14px; align-items: start; }
+      .gp-hud { grid-column: 1; grid-row: 1; flex-wrap: wrap; }
+      .gp-stat { flex: 1 1 100%; min-width: 0; padding: 5px 10px; border-right: 0; border-bottom: 1px solid var(--border); }
+      .gp-stat strong { font-size: 1rem; }
+      .gp-time { flex: 1 1 100%; margin: 0; justify-content: center; padding: 6px 0; font-size: 1.3rem; border-bottom: 1px solid var(--border); }
+      .gp-btn { flex: 1 1 0; width: auto; height: 40px; border-left: 0; }
+      .gp-btn + .gp-btn { border-left: 1px solid var(--border); }
+      .gp-bar { grid-column: 1; grid-row: 2; margin: 8px 0 0; }
+      .gp-board { grid-column: 2; grid-row: 1 / span 2; padding: 0; min-height: 0; }
     }
   `,
 })
@@ -115,6 +144,7 @@ export class GamePlayer {
   readonly quit = output<void>();
 
   protected readonly state = inject(GameState);
+  protected readonly focus = inject(FocusMode);
   protected readonly count = signal(3);
   private readonly msLeft = signal(0);
   protected readonly secondsLeft = computed(() => Math.ceil(this.msLeft() / 1000));

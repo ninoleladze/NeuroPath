@@ -6,6 +6,11 @@
 
 main { flex: 1; }
 
+/* While a game runs (FocusMode) only the game is shown: no top bar, no footer. */
+:host(.focus-mode) {
+  .topbar, .footer { display: none; }
+}
+
 .topbar {
   position: sticky;
   top: 0;

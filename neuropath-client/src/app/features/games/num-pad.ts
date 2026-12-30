@@ -27,6 +27,10 @@ export type NumPadKey = '0' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | '8' | '9
       transition: transform 0.08s, background 0.12s;
     }
     @media (max-height: 600px) { .np { gap: 6px; margin-top: 8px; } .np-key { height: 44px; } }
+    /* Sideways phones: two rows of six keys instead of four rows of three. */
+    @media (max-height: 520px) and (orientation: landscape) and (min-width: 560px) {
+      .np { grid-template-columns: repeat(6, minmax(0, 1fr)); width: min(100%, 460px); }
+    }
     .np-key:active { transform: scale(0.95); background: var(--surface-2); }
     .np-fn { color: var(--text-muted); }
     .np-enter { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }

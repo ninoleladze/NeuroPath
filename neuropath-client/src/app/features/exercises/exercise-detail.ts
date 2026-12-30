@@ -1,6 +1,6 @@
 import { DecimalPipe } from '@angular/common';
 import { httpResource } from '@angular/common/http';
-import { Component, DestroyRef, computed, inject, input, signal } from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ApiService } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
@@ -12,6 +12,7 @@ import { GamePlayer } from '../games/game-player';
 import { GameResult, gameFor, gameLength } from '../games/games';
 import { ChestReveal } from '../bonus/chest-reveal';
 import { BonusStore } from '../../core/bonus.store';
+import { FocusMode } from '../../core/focus-mode';
 
 type Phase = 'idle' | 'running' | 'review' | 'done';
 type GamePhase = 'intro' | 'playing' | 'result';
@@ -64,8 +65,15 @@ export class ExerciseDetailPage {
 
   private timer: ReturnType<typeof setInterval> | null = null;
 
+  private readonly focus = inject(FocusMode);
+
   constructor() {
-    inject(DestroyRef).onDestroy(() => this.stopTimer());
+    // Focus mode (no top bar/footer, screen kept awake) only while a game is running.
+    effect(() => (this.gamePhase() === 'playing' ? this.focus.enter() : this.focus.leave()));
+    inject(DestroyRef).onDestroy(() => {
+      this.stopTimer();
+      this.focus.leave();
+    });
   }
 
   // ---- Game ----

@@ -4,6 +4,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { filter } from 'rxjs';
 import { AuthService } from '../core/auth.service';
 import { ThemeService } from '../core/theme.service';
+import { FocusMode } from '../core/focus-mode';
 import { BonusStore } from '../core/bonus.store';
 import { MessagesStore } from '../core/messages.store';
 import { NotificationBell } from './notification-bell';
@@ -13,10 +14,12 @@ import { NotificationBell } from './notification-bell';
   imports: [RouterOutlet, RouterLink, RouterLinkActive, NotificationBell],
   templateUrl: './shell.html',
   styleUrl: './shell.scss',
+  host: { '[class.focus-mode]': 'focus.active()' },
 })
 export class Shell {
   protected readonly auth = inject(AuthService);
   protected readonly theme = inject(ThemeService);
+  protected readonly focus = inject(FocusMode);
   protected readonly bonus = inject(BonusStore);
   protected readonly messages = inject(MessagesStore);
   protected readonly menuOpen = signal(false);

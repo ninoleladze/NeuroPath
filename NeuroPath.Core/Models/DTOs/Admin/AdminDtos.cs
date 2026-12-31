@@ -26,8 +26,20 @@ public class ReportDto
     public string? Description { get; set; }
     public ReportStatus Status { get; set; }
     public string? ReviewNotes { get; set; }
+    public string? ReviewedByUserName { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime? ReviewedAt { get; set; }
+    /// <summary>Name, title or a short excerpt of the reported item; null when it no longer exists or has no name (User).</summary>
+    public string? TargetName { get; set; }
+}
+
+/// <summary>How many reports are in each status; drives the admin reports filter chips.</summary>
+public class ReportCountsDto
+{
+    public int Pending { get; set; }
+    public int Reviewed { get; set; }
+    public int Resolved { get; set; }
+    public int Dismissed { get; set; }
 }
 
 public class CreateReportDto

@@ -26,8 +26,11 @@ Interactive documentation is served at `/swagger` in the Development environment
 | Method | Route | Access |
 |---|---|---|
 | POST | `/api/reports` | Signed in |
-| GET | `/api/reports` | Admin |
+| GET | `/api/reports?status=Pending` | Admin |
+| GET | `/api/reports/counts` | Admin |
 | PUT | `/api/reports/{id}/review` | Admin |
+
+`ReportDto` includes `targetName` (team name, exercise/article title or a comment excerpt; null if the item is gone) and `reviewedByUserName`. A review can't set the status back to `Pending`. The first time a report is closed (`Resolved` or `Dismissed`) the reporter gets a "Thanks for your report" notification (`SupportReply`, `referenceType: "Report"`); review notes stay internal.
 
 ## `/api/support-tickets`
 

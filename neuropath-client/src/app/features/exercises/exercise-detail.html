@@ -182,5 +182,9 @@
         }
       </aside>
     </div>
+
+    @if (gamePhase() !== 'playing') {
+      <app-report-button class="report-slot" type="Exercise" [targetId]="ex.id" [label]="g ? 'Report a problem with this game' : 'Report a problem with this exercise'" />
+    }
   }
 </div>

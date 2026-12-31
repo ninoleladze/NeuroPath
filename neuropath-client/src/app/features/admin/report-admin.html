@@ -1,0 +1,127 @@
+<div class="container page">
+  <div class="page-header">
+    <div>
+      <p class="eyebrow">Admin</p>
+      <h1>Reports</h1>
+      <p>Things players flagged. Open the item, write a note for other admins and decide. When you close a report, the player who sent it gets a short “thanks” notification; your notes stay private.</p>
+    </div>
+    <a class="btn" routerLink="/admin/support"><app-icon name="mail" [size]="16" /> Support inbox</a>
+  </div>
+
+  <p class="sr-only" aria-live="polite">{{ flash() }}</p>
+  @if (flash(); as message) {
+    <div class="alert alert-success row flash" role="status">
+      <app-icon name="check" [size]="18" />
+      <span>{{ message }}</span>
+      <span class="spacer"></span>
+      <button type="button" class="dismiss" aria-label="Dismiss" (click)="flash.set(null)"><app-icon name="x" [size]="16" /></button>
+    </div>
+  }
+
+  <div class="chips" role="group" aria-label="Filter reports by status">
+    @for (f of filters(); track f.value) {
+      <button type="button" class="badge" [class.badge-primary]="filter() === f.value" [attr.aria-pressed]="filter() === f.value" (click)="setFilter(f.value)">
+        {{ f.label }} @if (f.count !== null) { <span class="count">{{ f.count }}</span> }
+      </button>
+    }
+  </div>
+
+  @if (reports.error()) {
+    <app-api-error [error]="reports.error()" (retry)="reports.reload()" />
+  } @else if (reports.isLoading() && !reports.hasValue()) {
+    <div class="stack" aria-busy="true" aria-label="Loading reports">
+      <div class="skeleton row-skeleton"></div>
+      <div class="skeleton row-skeleton"></div>
+      <div class="skeleton row-skeleton"></div>
+    </div>
+  } @else {
+    <ul class="list" [attr.aria-busy]="reports.isLoading()">
+      @for (r of list(); track r.id) {
+        <li>
+          <details class="entry card" [open]="isOpen(r)">
+            <summary>
+              <span class="entry-head">
+                <strong>{{ targetTitle(r) }}</strong>
+                <span class="muted small meta">
+                  <span><app-icon name="flag" [size]="14" /> {{ reason(r) }}</span>
+                  <span><app-icon name="user" [size]="14" /> {{ r.reporterUserName }}</span>
+                  <span><app-icon name="clock" [size]="14" /> {{ when(r.createdAt) | date: 'medium' }}</span>
+                </span>
+              </span>
+              <span class="badges">
+                <span class="badge">{{ r.reportedEntityType }}</span>
+                <span class="badge" [class]="status(r).badge">{{ status(r).label }}</span>
+              </span>
+            </summary>
+
+            <div class="entry-body">
+              @if (r.description) {
+                <p class="pre-line message">{{ r.description }}</p>
+              } @else {
+                <p class="muted small message">No details given.</p>
+              }
+
+              @if (targetLink(r); as link) {
+                <a class="btn btn-sm target-link" [routerLink]="link" target="_blank" rel="noopener">
+                  Open {{ r.reportedEntityType.toLowerCase() }} <app-icon name="arrow" [size]="14" />
+                </a>
+              }
+
+              @if (r.reviewedAt) {
+                <p class="muted small reviewed">
+                  Last decision by {{ r.reviewedByUserName ?? 'an admin' }}, {{ when(r.reviewedAt) | date: 'medium' }}
+                </p>
+              }
+
+              <div class="field">
+                <label [for]="'report-' + r.id + '-notes'">Notes for admins</label>
+                <textarea
+                  [id]="'report-' + r.id + '-notes'"
+                  class="input"
+                  rows="3"
+                  [attr.maxlength]="notesMax"
+                  placeholder="What you checked and what you did."
+                  [value]="draft(r)"
+                  (input)="setDraft(r, $any($event.target).value)"
+                ></textarea>
+                <span class="hint">The player never sees these notes.</span>
+              </div>
+
+              @if (errorFor(r); as error) {
+                <div class="alert alert-error" role="alert">{{ error }}</div>
+              }
+
+              <div class="row actions">
+                @if (r.status !== 'Resolved') {
+                  <button type="button" class="btn btn-primary" [disabled]="busy() === r.id" (click)="review(r, 'Resolved')">Action taken</button>
+                }
+                @if (r.status !== 'Dismissed') {
+                  <button type="button" class="btn" [disabled]="busy() === r.id" (click)="review(r, 'Dismissed')">Dismiss</button>
+                }
+                @if (r.status === 'Pending') {
+                  <button type="button" class="btn btn-ghost" [disabled]="busy() === r.id" (click)="review(r, 'Reviewed')">Mark as in review</button>
+                } @else {
+                  <button type="button" class="btn btn-ghost" [disabled]="busy() === r.id" (click)="review(r, r.status)">Save notes</button>
+                }
+                @if (busy() === r.id) { <span class="muted small">Saving…</span> }
+              </div>
+            </div>
+          </details>
+        </li>
+      } @empty {
+        <li class="empty">
+          @if (filter() === 'Pending') { No new reports. All clear. }
+          @else { No reports here. }
+        </li>
+      }
+    </ul>
+
+    @if (more()) {
+      <div class="more">
+        <button type="button" class="btn" [disabled]="reports.isLoading()" (click)="showMore()">
+          {{ reports.isLoading() ? 'Loading…' : 'Show more' }}
+        </button>
+      </div>
+    }
+  }
+</div>

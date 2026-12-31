@@ -49,8 +49,12 @@ public class ReportsController : ApiControllerBase
 
     [HttpGet]
     [Authorize(Roles = AppRoles.Admin)]
-    public async Task<ActionResult<List<ReportDto>>> GetAll([FromQuery] int page = 1, [FromQuery] int pageSize = 20)
-        => Ok(await _reports.GetAllAsync(page, pageSize));
+    public async Task<ActionResult<List<ReportDto>>> GetAll([FromQuery] int page = 1, [FromQuery] int pageSize = 20, [FromQuery] ReportStatus? status = null)
+        => Ok(await _reports.GetAllAsync(page, pageSize, status));
+
+    [HttpGet("counts")]
+    [Authorize(Roles = AppRoles.Admin)]
+    public async Task<ActionResult<ReportCountsDto>> GetCounts() => Ok(await _reports.GetCountsAsync());
 
     [HttpPut("{id:int}/review")]
     [Authorize(Roles = AppRoles.Admin)]

@@ -8,6 +8,7 @@ import { errorMessage } from '../../core/errors';
 import { ExerciseDetail, ExerciseLogResult } from '../../core/models';
 import { ApiError } from '../../shared/api-error';
 import { Icon } from '../../shared/icon';
+import { ReportButton } from '../../shared/report-button';
 import { GamePlayer } from '../games/game-player';
 import { GameResult, gameFor, gameLength } from '../games/games';
 import { ChestReveal } from '../bonus/chest-reveal';
@@ -18,7 +19,7 @@ type GamePhase = 'intro' | 'playing' | 'result';
 
 @Component({
   selector: 'app-exercise-detail',
-  imports: [RouterLink, DecimalPipe, ApiError, GamePlayer, Icon, ChestReveal],
+  imports: [RouterLink, DecimalPipe, ApiError, GamePlayer, Icon, ChestReveal, ReportButton],
   templateUrl: './exercise-detail.html',
   styleUrl: './exercise-detail.scss',
 })

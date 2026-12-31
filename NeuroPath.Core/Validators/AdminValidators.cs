@@ -1,4 +1,5 @@
 using FluentValidation;
+using NeuroPath.Core.Enums;
 using NeuroPath.Core.Models.DTOs.Admin;
 using NeuroPath.Core.Services;
 
@@ -21,7 +22,8 @@ public class ReviewReportDtoValidator : AbstractValidator<ReviewReportDto>
 {
     public ReviewReportDtoValidator()
     {
-        RuleFor(x => x.Status).IsInEnum();
+        RuleFor(x => x.Status).IsInEnum()
+            .NotEqual(ReportStatus.Pending).WithMessage("Choose Reviewed, Resolved or Dismissed.");
         RuleFor(x => x.ReviewNotes).MaximumLength(2000);
     }
 }

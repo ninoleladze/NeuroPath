@@ -287,5 +287,9 @@
         }
       }
     </section>
+
+    @if (t.isActive && !isLeader()) {
+      <app-report-button class="report-slot" type="Team" [targetId]="t.id" label="Report team" />
+    }
   }
 </div>

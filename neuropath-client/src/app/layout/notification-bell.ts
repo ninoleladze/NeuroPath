@@ -117,6 +117,8 @@ export class NotificationBell {
   }
 
   protected link(n: AppNotification): string | null {
+    // "Thanks for your report" has no page of its own.
+    if (n.referenceType === 'Report') return null;
     return LINKS[n.type] ?? null;
   }
 

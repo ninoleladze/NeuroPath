@@ -1,3 +1,4 @@
+using NeuroPath.Core.Enums;
 using NeuroPath.Core.Models.DTOs.Admin;
 using NeuroPath.Core.Models.DTOs.Auth;
 using NeuroPath.Core.Models.DTOs.Quiz;
@@ -98,5 +99,17 @@ public class ValidatorTests
         };
 
         Assert.Equal(valid, new CreateWeeklyChallengeDtoValidator().Validate(dto).IsValid);
+    }
+
+    [Theory]
+    [InlineData(ReportStatus.Pending, false)]
+    [InlineData(ReportStatus.Reviewed, true)]
+    [InlineData(ReportStatus.Resolved, true)]
+    [InlineData(ReportStatus.Dismissed, true)]
+    public void ReviewReport_CannotMoveBackToPending(ReportStatus status, bool valid)
+    {
+        var dto = new ReviewReportDto { Status = status, ReviewNotes = "Checked." };
+
+        Assert.Equal(valid, new ReviewReportDtoValidator().Validate(dto).IsValid);
     }
 }

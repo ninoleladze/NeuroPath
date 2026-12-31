@@ -17,6 +17,7 @@ import {
 import { parseUtc, timeLeftText } from '../../core/time';
 import { ApiError } from '../../shared/api-error';
 import { Icon } from '../../shared/icon';
+import { ReportButton } from '../../shared/report-button';
 import { TeamForm } from './team-form';
 import { ROLE_LABELS, initialOf } from './teams.shared';
 
@@ -42,7 +43,7 @@ type Confirm = { kind: 'leave' } | { kind: 'archive' } | { kind: 'remove'; membe
  */
 @Component({
   selector: 'app-team-detail',
-  imports: [DatePipe, DecimalPipe, RouterLink, ApiError, Icon, TeamForm],
+  imports: [DatePipe, DecimalPipe, RouterLink, ApiError, Icon, ReportButton, TeamForm],
   templateUrl: './team-detail.html',
   styleUrl: './team-detail.scss',
 })

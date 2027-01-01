@@ -728,3 +728,46 @@ export interface MyTeamChallenge {
   joinedAt: string;
   completedAt: string | null;
 }
+
+// ---- Training plans (GET /api/training-plans) ----
+/** A game in a training plan. `id` is the plan-exercise id (used to remove it). */
+export interface PlanExercise {
+  id: number;
+  exerciseId: number;
+  exerciseTitle: string;
+  durationMinutes: number;
+  /** 0 = Sunday … 6 = Saturday, like Date.getDay(). */
+  dayOfWeek: number;
+  orderInDay: number;
+}
+
+export interface TrainingPlan {
+  id: number;
+  title: string;
+  description: string | null;
+  /** Calendar dates (midnight UTC); compare the first 10 characters. */
+  startDate: string;
+  endDate: string;
+  isActive: boolean;
+  createdAt: string;
+  exerciseCount: number;
+  exercises: PlanExercise[];
+}
+
+export interface TrainingPlanForm {
+  title: string;
+  description: string | null;
+  startDate: string;
+  endDate: string;
+}
+
+/** One finished game or exercise (GET /api/sessions/logs). */
+export interface UserExerciseLog {
+  id: number;
+  exerciseId: number;
+  exerciseTitle: string;
+  completedAt: string;
+  score: number;
+  durationSeconds: number;
+  accuracyPercent: number;
+}

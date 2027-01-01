@@ -14,12 +14,15 @@ import {
   MyChallenge,
   ProgressSummary,
   Streak,
+  TrainingPlan,
   User,
+  UserExerciseLog,
   UserAchievement,
   WeeklyChallenge,
 } from '../../core/models';
 import { parseUtc } from '../../core/time';
 import { ApiError } from '../../shared/api-error';
+import { gamesOn, isoDate, planState, playedKeys } from '../plans/plans.shared';
 
 @Component({
   selector: 'app-dashboard',
@@ -54,6 +57,21 @@ export class Dashboard {
   });
 
   protected readonly sessions = httpResource<DailySession[]>(() => this.api.url('/api/sessions', { page: 1, pageSize: 5 }));
+
+  protected readonly plans = httpResource<TrainingPlan[]>(() => this.api.url('/api/training-plans'));
+  protected readonly recentLogs = httpResource<UserExerciseLog[]>(() => this.api.url('/api/sessions/logs', { page: 1, pageSize: 50 }));
+
+  /** Today's games from the running training plans: how many are played and the next one to play. */
+  protected readonly todayPlan = computed(() => {
+    if (!this.plans.hasValue()) return null;
+    const today = isoDate(new Date());
+    const running = this.plans.value().filter((p) => planState(p, today) === 'current');
+    if (!running.length) return { running: false, total: 0, done: 0, next: null };
+    const played = this.recentLogs.hasValue() ? playedKeys(this.recentLogs.value()) : new Set<string>();
+    const games = [...new Map(running.flatMap((p) => gamesOn(p, new Date().getDay())).map((g) => [g.exerciseId, g])).values()];
+    const left = games.filter((g) => !played.has(`${g.exerciseId}@${today}`));
+    return { running: true, total: games.length, done: games.length - left.length, next: left[0] ?? null };
+  });
 
   protected readonly openSession = computed(() =>
     this.sessions.hasValue() ? this.sessions.value().find((s) => s.status === 'InProgress') ?? null : null,

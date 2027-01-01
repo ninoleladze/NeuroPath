@@ -100,6 +100,39 @@
     }
   }
 
+  <!-- Today's training plan -->
+  @if (todayPlan(); as tp) {
+    <div class="card plan-today row">
+      @if (!tp.running) {
+        <div>
+          <strong>Make training a habit</strong>
+          <div class="muted small">A training plan tells you which games to play each day.</div>
+        </div>
+        <span class="spacer"></span>
+        <a routerLink="/plans" class="btn btn-sm">Make a plan</a>
+      } @else if (!tp.total) {
+        <div>
+          <strong>Today's plan: rest day</strong>
+          <div class="muted small">Nothing is planned for today.</div>
+        </div>
+        <span class="spacer"></span>
+        <a routerLink="/plans" class="btn btn-sm">My plans</a>
+      } @else {
+        <div>
+          <strong>Today's plan: {{ tp.done }} of {{ tp.total }} played</strong>
+          <div class="muted small">
+            @if (tp.next; as n) { Next up: {{ n.exerciseTitle }} · {{ n.durationMinutes }} min } @else { All done for today. Nice work! }
+          </div>
+        </div>
+        <span class="spacer"></span>
+        <a routerLink="/plans" class="btn btn-sm">My plans</a>
+        @if (tp.next; as n) {
+          <a [routerLink]="['/exercises', n.exerciseId]" class="btn btn-sm btn-primary">Play</a>
+        }
+      }
+    </div>
+  }
+
   <div class="grid-2 main">
     <!-- Brain areas -->
     <section class="card">

@@ -1,0 +1,104 @@
+<div class="container page">
+  <div class="page-header">
+    <div>
+      <h1>Training plans</h1>
+      <p>Choose which games to play on which days, and tick them off as you go.</p>
+    </div>
+    @if (!creating()) {
+      <button type="button" class="btn btn-primary" (click)="creating.set(true)"><app-icon name="plus" [size]="16" /> New plan</button>
+    }
+  </div>
+
+  @if (creating()) {
+    <section class="card create" aria-labelledby="create-title">
+      <h2 id="create-title">New training plan</h2>
+      <app-plan-form idPrefix="new-plan" [save]="create" (cancelled)="creating.set(false)" />
+    </section>
+  }
+
+  @if (plans.error()) {
+    <app-api-error [error]="plans.error()" (retry)="plans.reload()" />
+  } @else if (plans.isLoading() && !plans.hasValue()) {
+    <div class="skeleton today-skeleton"></div>
+    <div class="skeleton list-skeleton"></div>
+  } @else if (plans.hasValue()) {
+    <!-- Today -->
+    @if (hasRunningPlan()) {
+      <section class="card today" aria-labelledby="today-title">
+        <div class="row head">
+          <h2 id="today-title">Today · {{ todayName }}</h2>
+          <span class="spacer"></span>
+          @if (todaysGames().length) {
+            <span class="badge" [class.badge-success]="doneToday() === todaysGames().length">
+              {{ doneToday() }} / {{ todaysGames().length }} played
+            </span>
+          }
+        </div>
+        @if (todaysGames().length) {
+          <ul class="games" role="list">
+            @for (g of todaysGames(); track g.game.exerciseId) {
+              <li class="game" [class.done]="g.done">
+                <span class="tick" [attr.aria-label]="g.done ? 'Played today' : 'Not played yet'">
+                  @if (g.done) { <app-icon name="check" [size]="14" /> }
+                </span>
+                <span class="game-main">
+                  <strong>{{ g.game.exerciseTitle }}</strong>
+                  <span class="small muted">{{ g.game.durationMinutes }} min · {{ g.planTitle }}</span>
+                </span>
+                <a class="btn btn-sm" [class.btn-primary]="!g.done" [routerLink]="['/exercises', g.game.exerciseId]">
+                  <app-icon [name]="g.done ? 'replay' : 'play'" [size]="14" /> {{ g.done ? 'Again' : 'Play' }}
+                </a>
+              </li>
+            }
+          </ul>
+          @if (doneToday() === todaysGames().length) {
+            <p class="small all-done" role="status">All of today's games are done. Nice work!</p>
+          }
+        } @else {
+          <p class="muted small">Nothing planned for today — a rest day. <a routerLink="/games">Play something anyway?</a></p>
+        }
+      </section>
+    }
+
+    <!-- All plans -->
+    <section aria-labelledby="list-title">
+      @if (sorted().length || !creating()) {
+        <h2 id="list-title" class="list-title">Your plans</h2>
+      }
+      @if (sorted().length) {
+        <ul class="plans" role="list">
+          @for (p of sorted(); track p.plan.id) {
+            <li>
+              <a class="card plan" [routerLink]="['/plans', p.plan.id]" [class.finished]="p.state === 'finished'">
+                <div class="row plan-head">
+                  <strong class="plan-title">{{ p.plan.title }}</strong>
+                  <span class="spacer"></span>
+                  <span class="badge" [class.badge-success]="p.state === 'current'" [class.badge-primary]="p.state === 'upcoming'">
+                    {{ stateLabels[p.state] }}
+                  </span>
+                </div>
+                <span class="small muted">
+                  {{ localDate(p.plan.startDate) | date: 'd MMM' }} – {{ localDate(p.plan.endDate) | date: 'd MMM y' }}
+                  · {{ p.plan.exerciseCount }} {{ p.plan.exerciseCount === 1 ? 'game' : 'games' }} a week
+                  @if (p.plan.exerciseCount) { · {{ weeklyMinutes(p.plan) }} min }
+                </span>
+                <span class="week" aria-hidden="true">
+                  @for (d of weekDays; track d.value) {
+                    <span class="day" [class.on]="dayHasGames(p.plan, d.value)">{{ d.short.charAt(0) }}</span>
+                  }
+                </span>
+              </a>
+            </li>
+          }
+        </ul>
+      } @else if (!creating()) {
+        <div class="card empty-card">
+          <app-icon name="layers" [size]="28" />
+          <h3>No plans yet</h3>
+          <p class="muted">A plan tells you what to play each day, so training becomes a habit. Start with a suggested week and change it to suit you.</p>
+          <button type="button" class="btn btn-primary" (click)="creating.set(true)">Make my first plan</button>
+        </div>
+      }
+    </section>
+  }
+</div>

@@ -12,6 +12,18 @@ public class TrainingPlanDto
     public bool IsActive { get; set; }
     public DateTime CreatedAt { get; set; }
     public int ExerciseCount { get; set; }
+    /// <summary>The plan's games, by day (0 = Sunday … 6 = Saturday) and then order within the day.</summary>
+    public List<PlanExerciseDto> Exercises { get; set; } = new();
+}
+
+public class PlanExerciseDto
+{
+    public int Id { get; set; }
+    public int ExerciseId { get; set; }
+    public string ExerciseTitle { get; set; } = string.Empty;
+    public int DurationMinutes { get; set; }
+    public int DayOfWeek { get; set; }
+    public int OrderInDay { get; set; }
 }
 
 public class CreateTrainingPlanDto

@@ -18,6 +18,12 @@
   border-color: color-mix(in srgb, var(--primary) 45%, transparent);
 }
 
+.plan-today {
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
 .main { align-items: start; }
 .head { margin-bottom: 14px; }
 

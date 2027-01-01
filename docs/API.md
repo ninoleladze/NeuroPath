@@ -383,6 +383,8 @@ Team challenges: a team leader or co-leader enters the team with `POST /api/chal
 | POST | `/api/training-plans/{id}/exercises` | Signed in |
 | DELETE | `/api/training-plans/exercises/{planExerciseId}` | Signed in |
 
+Plans are private to their owner. Every plan returned carries `exercises`: its games with `id` (the plan-exercise id used to remove it), `exerciseId`, `exerciseTitle`, `durationMinutes`, `dayOfWeek` (0 = Sunday … 6 = Saturday) and `orderInDay`, sorted by day and then order. Adding the same game twice to one day, or more than 8 games to one day, is refused with 400.
+
 ## `/api/sessions`
 
 | Method | Route | Access |

@@ -43,6 +43,8 @@ export const routes: Routes = [
       { path: 'messages/:userId', title: 'Messages · NeuroPath', canActivate: [authGuard], loadComponent: () => import('./features/messages/messages').then((m) => m.Messages) },
       { path: 'quizzes/:id', title: 'Quiz · NeuroPath', canActivate: [authGuard], loadComponent: () => import('./features/quizzes/quiz-play').then((m) => m.QuizPlay) },
       { path: 'profile', title: 'Profile · NeuroPath', canActivate: [authGuard], loadComponent: () => import('./features/profile/profile').then((m) => m.Profile) },
+      { path: 'plans', title: 'Training plans · NeuroPath', canActivate: [authGuard], loadComponent: () => import('./features/plans/plans').then((m) => m.Plans) },
+      { path: 'plans/:id', title: 'Training plan · NeuroPath', canActivate: [authGuard], loadComponent: () => import('./features/plans/plan-detail').then((m) => m.PlanDetail) },
       { path: 'achievements', title: 'Achievements · NeuroPath', canActivate: [authGuard], loadComponent: () => import('./features/achievements/achievements').then((m) => m.Achievements) },
 
       // Admin
